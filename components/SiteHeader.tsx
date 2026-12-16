@@ -7,12 +7,17 @@ import { useState } from "react";
 
 interface SiteHeaderProps {
   artistName?: string;
+  seriesList?: string[];
+  previewImages?: { title: string; imageUrl: string; slug: string }[];
 }
 
-const NAV_ITEMS = [
-  { href: "/", label: "Works" },
-  { href: "/about", label: "About" },
-  { href: "/inquire", label: "Inquire" },
+const SECTION_TABS = [
+  { id: "new-arrival", label: "New Arrival", href: "/?sort=newest#catalogue" },
+  { id: "paintings", label: "Paintings", href: "/#catalogue" },
+  { id: "drawings", label: "Drawings", href: "/?medium=drawings#catalogue" },
+  { id: "photography", label: "Photography", href: "/?medium=photography#catalogue" },
+  { id: "commissions", label: "Commissions", href: "/inquire", accent: true },
+  { id: "about", label: "About", href: "/about" },
 ];
 
 export function SiteHeader({ artistName = "Nibha Raj" }: SiteHeaderProps) {
@@ -20,11 +25,14 @@ export function SiteHeader({ artistName = "Nibha Raj" }: SiteHeaderProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border/80 bg-background/90 backdrop-blur-md">
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4 lg:px-10">
+    <header
+      id="site-header"
+      className="sticky top-0 z-[60] border-b border-border/80 bg-background/95 backdrop-blur-md"
+    >
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-6 py-4 lg:px-10">
         <Link
           href="/"
-          className="group flex flex-col leading-none"
+          className="group flex shrink-0 flex-col leading-none"
           onClick={() => setMobileOpen(false)}
         >
           <span className="font-serif text-2xl font-medium tracking-[0.04em] text-foreground transition-colors group-hover:text-accent sm:text-[1.75rem]">
@@ -35,24 +43,28 @@ export function SiteHeader({ artistName = "Nibha Raj" }: SiteHeaderProps) {
           </span>
         </Link>
 
-        <nav className="hidden items-center gap-8 md:flex">
-          {NAV_ITEMS.map((item) => {
+        <nav
+          aria-label="Portfolio sections"
+          className="hidden items-center gap-6 md:flex lg:gap-7"
+        >
+          {SECTION_TABS.map((tab) => {
             const active =
-              item.href === "/"
-                ? pathname === "/" || pathname.startsWith("/paintings/")
-                : pathname.startsWith(item.href);
+              (tab.id === "about" && pathname.startsWith("/about")) ||
+              (tab.id === "commissions" && pathname.startsWith("/inquire"));
 
             return (
               <Link
-                key={item.href}
-                href={item.href}
-                className={`text-xs font-medium uppercase tracking-[0.2em] transition-colors ${
-                  active
-                    ? "text-foreground underline decoration-accent decoration-2 underline-offset-8"
-                    : "text-muted hover:text-foreground"
+                key={tab.id}
+                href={tab.href}
+                className={`text-xs font-medium uppercase tracking-[0.16em] transition-colors ${
+                  tab.accent
+                    ? "text-accent hover:text-accent-dark"
+                    : active
+                      ? "text-foreground underline decoration-accent decoration-2 underline-offset-8"
+                      : "text-muted hover:text-foreground"
                 }`}
               >
-                {item.label}
+                {tab.label}
               </Link>
             );
           })}
@@ -78,14 +90,16 @@ export function SiteHeader({ artistName = "Nibha Raj" }: SiteHeaderProps) {
       {mobileOpen && (
         <div className="border-t border-border bg-background px-6 py-5 md:hidden">
           <nav className="flex flex-col gap-4">
-            {NAV_ITEMS.map((item) => (
+            {SECTION_TABS.map((tab) => (
               <Link
-                key={item.href}
-                href={item.href}
+                key={tab.id}
+                href={tab.href}
                 onClick={() => setMobileOpen(false)}
-                className="text-sm font-medium uppercase tracking-[0.18em] text-foreground"
+                className={`text-sm font-medium uppercase tracking-[0.16em] ${
+                  tab.accent ? "text-accent" : "text-foreground"
+                }`}
               >
-                {item.label}
+                {tab.label}
               </Link>
             ))}
             <Link

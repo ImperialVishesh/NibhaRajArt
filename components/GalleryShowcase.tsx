@@ -18,23 +18,74 @@ import {
   formatPrice,
 } from "@/lib/format";
 import type { ArtistProfile, Painting } from "@/lib/types";
+import { GalleryWallExperience } from "./GalleryWallExperience";
+
+export interface InitialGalleryFilters {
+  series?: string;
+  medium?: string;
+  availability?: string;
+  maxPrice?: number | null;
+  minPrice?: number | null;
+  featuredOnly?: boolean;
+  q?: string;
+}
 
 interface GalleryShowcaseProps {
   paintings: Painting[];
   profile: ArtistProfile;
   usingSampleData: boolean;
+  initialFilters?: InitialGalleryFilters;
 }
 
 export function GalleryShowcase({
   paintings,
   profile,
   usingSampleData,
+  initialFilters,
 }: GalleryShowcaseProps) {
-  const [selectedSeries, setSelectedSeries] = useState<string>("All");
+  const filterKey = JSON.stringify(initialFilters ?? {});
+
+  return (
+    <div className="w-full">
+      {paintings.length > 0 && (
+        <GalleryWallExperience
+          paintings={paintings}
+          profile={profile}
+          onExploreGrid={() =>
+            document
+              .getElementById("catalogue")
+              ?.scrollIntoView({ behavior: "smooth" })
+          }
+        />
+      )}
+
+      <GalleryCatalogueSection
+        key={filterKey}
+        paintings={paintings}
+        profile={profile}
+        usingSampleData={usingSampleData}
+        initialFilters={initialFilters}
+      />
+    </div>
+  );
+}
+
+function GalleryCatalogueSection({
+  paintings,
+  profile,
+  usingSampleData,
+  initialFilters,
+}: GalleryShowcaseProps) {
+  const [selectedSeries, setSelectedSeries] = useState<string>(
+    initialFilters?.series || "All"
+  );
   const [availabilityFilter, setAvailabilityFilter] = useState<
     "all" | "available"
-  >("all");
-  const [searchQuery, setSearchQuery] = useState("");
+  >(initialFilters?.availability === "available" ? "available" : "all");
+  const [mediumParam, setMediumParam] = useState<string>(
+    initialFilters?.medium?.toLowerCase() || ""
+  );
+  const [searchQuery, setSearchQuery] = useState(initialFilters?.q || "");
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
   const seriesList = useMemo(() => {
@@ -60,6 +111,29 @@ export function GalleryShowcase({
       ) {
         return false;
       }
+      if (mediumParam === "photography") {
+        const m = painting.medium.toLowerCase();
+        const s = painting.series.toLowerCase();
+        if (!m.includes("photo") && !s.includes("photo")) {
+          return false;
+        }
+      }
+      if (mediumParam === "drawings") {
+        const m = painting.medium.toLowerCase();
+        const s = painting.series.toLowerCase();
+        const matchesDrawing =
+          m.includes("draw") ||
+          m.includes("pencil") ||
+          m.includes("graphite") ||
+          m.includes("charcoal") ||
+          m.includes("ink") ||
+          m.includes("pastel") ||
+          m.includes("sketch") ||
+          s.includes("draw");
+        if (!matchesDrawing) {
+          return false;
+        }
+      }
       if (q) {
         const haystack = [
           painting.title,
@@ -74,7 +148,7 @@ export function GalleryShowcase({
       }
       return true;
     });
-  }, [paintings, selectedSeries, availabilityFilter, searchQuery]);
+  }, [paintings, selectedSeries, availabilityFilter, mediumParam, searchQuery]);
 
   const activeLightbox =
     lightboxIndex !== null ? filteredPaintings[lightboxIndex] ?? null : null;
@@ -107,287 +181,293 @@ export function GalleryShowcase({
   }, [lightboxIndex, closeLightbox, showPrev, showNext]);
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-6 pb-24 pt-10 lg:px-10 lg:pt-14">
-      {usingSampleData && (
-        <div className="mb-10 flex flex-col justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/80 px-5 py-3.5 text-xs text-amber-950 sm:flex-row sm:items-center">
-          <div className="flex items-center gap-2.5">
-            <Sparkles className="h-4 w-4 shrink-0 text-amber-700" />
-            <span>
-              <strong>Gallery Preview Mode:</strong> Showing curated sample
-              works until MongoDB, Supabase, and Vercel Blob keys are added in{" "}
-              <code className="rounded bg-amber-100 px-1.5 py-0.5 font-mono">
-                .env.local
-              </code>
-              .
-            </span>
-          </div>
-          <Link
-            href="/studio"
-            className="shrink-0 font-medium uppercase tracking-[0.14em] text-amber-900 underline underline-offset-4"
-          >
-            Open Studio Setup &rarr;
-          </Link>
-        </div>
-      )}
-
-      {/* Exhibition Hero */}
-      {featuredPainting ? (
-        <section className="grid items-center gap-10 border-b border-border pb-16 lg:grid-cols-12 lg:gap-14">
-          <div className="space-y-6 lg:col-span-6">
-            <div className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3.5 py-1 text-[11px] font-medium uppercase tracking-[0.22em] text-muted">
-              <span>Featured Work</span>
-              <span className="h-1 w-1 rounded-full bg-accent" />
-              <span>{featuredPainting.series}</span>
+    <>
+      <div className="mx-auto w-full max-w-7xl px-6 pb-24 pt-10 lg:px-10 lg:pt-14">
+        {usingSampleData && (
+          <div className="mb-10 flex flex-col justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/80 px-5 py-3.5 text-xs text-amber-950 sm:flex-row sm:items-center">
+            <div className="flex items-center gap-2.5">
+              <Sparkles className="h-4 w-4 shrink-0 text-amber-700" />
+              <span>
+                <strong>Gallery Preview Mode:</strong> Showing curated sample
+                works until MongoDB, Supabase, and Vercel Blob keys are added in{" "}
+                <code className="rounded bg-amber-100 px-1.5 py-0.5 font-mono">
+                  .env.development.local
+                </code>
+                .
+              </span>
             </div>
-
-            <h1 className="font-serif text-4xl font-medium leading-[1.08] tracking-tight text-foreground sm:text-5xl lg:text-6xl">
-              {profile.tagline}
-            </h1>
-
-            <p className="max-w-xl text-base leading-relaxed text-muted sm:text-lg">
-              {profile.statement}
-            </p>
-
-            <div className="flex flex-wrap items-center gap-4 pt-2">
-              <Link
-                href={`/paintings/${featuredPainting.slug}`}
-                className="inline-flex items-center gap-2.5 rounded-full bg-foreground px-6 py-3 text-xs font-medium uppercase tracking-[0.18em] text-background transition-colors hover:bg-accent"
-              >
-                Explore &ldquo;{featuredPainting.title}&rdquo;
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-              <Link
-                href="/inquire"
-                className="inline-flex items-center gap-2 rounded-full border border-border px-6 py-3 text-xs font-medium uppercase tracking-[0.18em] text-foreground transition-colors hover:border-foreground"
-              >
-                Commission Inquiry
-              </Link>
-            </div>
-          </div>
-
-          <div className="lg:col-span-6">
             <Link
-              href={`/paintings/${featuredPainting.slug}`}
-              className="group block rounded-2xl border border-border bg-surface-elevated p-4 shadow-[0_20px_50px_rgba(26,24,22,0.06)] transition-transform duration-500 hover:-translate-y-1 sm:p-6"
+              href="/studio"
+              className="shrink-0 font-medium uppercase tracking-[0.14em] text-amber-900 underline underline-offset-4"
             >
-              <div
-                className="relative w-full overflow-hidden rounded-lg bg-surface"
-                style={{
-                  aspectRatio: `${featuredPainting.imageWidth} / ${featuredPainting.imageHeight}`,
-                  maxHeight: "540px",
-                }}
-              >
-                <Image
-                  src={featuredPainting.imageUrl}
-                  alt={featuredPainting.title}
-                  fill
-                  priority
-                  sizes="(max-width: 1024px) 100vw, 50vw"
-                  className="object-cover transition-transform duration-700 group-hover:scale-[1.02]"
-                />
-              </div>
-              <div className="mt-4 flex flex-wrap items-baseline justify-between gap-2 pt-1">
-                <div>
-                  <h2 className="font-serif text-2xl font-medium text-foreground">
-                    {featuredPainting.title}
-                  </h2>
-                  <p className="text-xs text-muted">
-                    {featuredPainting.medium} &middot;{" "}
-                    {formatDimensions(featuredPainting.dimensions)} &middot;{" "}
-                    {featuredPainting.year}
-                  </p>
-                </div>
-                <span className="text-xs font-medium uppercase tracking-[0.14em] text-foreground">
-                  {formatPrice(
-                    featuredPainting.price,
-                    featuredPainting.currency
-                  )}
-                </span>
-              </div>
+              Open Studio Setup &rarr;
             </Link>
           </div>
-        </section>
-      ) : (
-        <section className="border-b border-border pb-14">
-          <h1 className="font-serif text-4xl font-medium sm:text-5xl">
-            {profile.artistName}
-          </h1>
-          <p className="mt-4 max-w-2xl text-base text-muted">
-            {profile.statement}
-          </p>
-        </section>
-      )}
+        )}
 
-      {/* Filter & Search Bar */}
-      <section className="pt-12">
-        <div className="flex flex-col gap-5 border-b border-border pb-6 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex flex-wrap items-center gap-2">
-            {seriesList.map((series) => {
-              const active = selectedSeries === series;
-              return (
+        {/* Exhibition Hero */}
+        {featuredPainting ? (
+          <section className="grid items-center gap-10 border-b border-border pb-16 lg:grid-cols-12 lg:gap-14">
+            <div className="space-y-6 lg:col-span-6">
+              <div className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3.5 py-1 text-[11px] font-medium uppercase tracking-[0.22em] text-muted">
+                <span>Featured Work</span>
+                <span className="h-1 w-1 rounded-full bg-accent" />
+                <span>{featuredPainting.series}</span>
+              </div>
+
+              <h1 className="font-serif text-4xl font-medium leading-[1.08] tracking-tight text-foreground sm:text-5xl lg:text-6xl">
+                {profile.tagline}
+              </h1>
+
+              <p className="max-w-xl text-base leading-relaxed text-muted sm:text-lg">
+                {profile.statement}
+              </p>
+
+              <div className="flex flex-wrap items-center gap-4 pt-2">
+                <Link
+                  href={`/paintings/${featuredPainting.slug}`}
+                  className="inline-flex items-center gap-2.5 rounded-full bg-foreground px-6 py-3 text-xs font-medium uppercase tracking-[0.18em] text-background transition-colors hover:bg-accent"
+                >
+                  Explore &ldquo;{featuredPainting.title}&rdquo;
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+                <Link
+                  href="/inquire"
+                  className="inline-flex items-center gap-2 rounded-full border border-border px-6 py-3 text-xs font-medium uppercase tracking-[0.18em] text-foreground transition-colors hover:border-foreground"
+                >
+                  Commission Inquiry
+                </Link>
+              </div>
+            </div>
+
+            <div className="lg:col-span-6">
+              <Link
+                href={`/paintings/${featuredPainting.slug}`}
+                className="group block rounded-2xl border border-border bg-surface-elevated p-4 shadow-[0_20px_50px_rgba(26,24,22,0.06)] transition-transform duration-500 hover:-translate-y-1 sm:p-6"
+              >
+                <div
+                  className="relative w-full overflow-hidden rounded-lg bg-surface"
+                  style={{
+                    aspectRatio: `${featuredPainting.imageWidth} / ${featuredPainting.imageHeight}`,
+                    maxHeight: "540px",
+                  }}
+                >
+                  <Image
+                    src={featuredPainting.imageUrl}
+                    alt={featuredPainting.title}
+                    fill
+                    priority
+                    sizes="(max-width: 1024px) 100vw, 50vw"
+                    className="object-cover transition-transform duration-700 group-hover:scale-[1.02]"
+                  />
+                </div>
+                <div className="mt-4 flex flex-wrap items-baseline justify-between gap-2 pt-1">
+                  <div>
+                    <h2 className="font-serif text-2xl font-medium text-foreground">
+                      {featuredPainting.title}
+                    </h2>
+                    <p className="text-xs text-muted">
+                      {featuredPainting.medium} &middot;{" "}
+                      {formatDimensions(featuredPainting.dimensions)} &middot;{" "}
+                      {featuredPainting.year}
+                    </p>
+                  </div>
+                  <span className="text-xs font-medium uppercase tracking-[0.14em] text-foreground">
+                    {formatPrice(
+                      featuredPainting.price,
+                      featuredPainting.currency
+                    )}
+                  </span>
+                </div>
+              </Link>
+            </div>
+          </section>
+        ) : (
+          <section className="border-b border-border pb-14">
+            <h1 className="font-serif text-4xl font-medium sm:text-5xl">
+              {profile.artistName}
+            </h1>
+            <p className="mt-4 max-w-2xl text-base text-muted">
+              {profile.statement}
+            </p>
+          </section>
+        )}
+
+        {/* Filter & Search Bar */}
+        <section id="catalogue" className="scroll-mt-24 pt-12">
+          <div className="flex flex-col gap-5 border-b border-border pb-6 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex flex-wrap items-center gap-2">
+              {seriesList.map((series) => {
+                const active = selectedSeries === series;
+                return (
+                  <button
+                    key={series}
+                    type="button"
+                    onClick={() => {
+                      setSelectedSeries(series);
+                      setMediumParam("");
+                    }}
+                    className={`rounded-full px-4 py-1.5 text-xs font-medium tracking-[0.12em] uppercase transition-colors ${
+                      active
+                        ? "bg-foreground text-background"
+                        : "border border-border bg-surface/50 text-muted hover:border-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {series}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex rounded-full border border-border bg-surface/40 p-0.5 text-xs">
                 <button
-                  key={series}
                   type="button"
-                  onClick={() => setSelectedSeries(series)}
-                  className={`rounded-full px-4 py-1.5 text-xs font-medium tracking-[0.12em] uppercase transition-colors ${
-                    active
-                      ? "bg-foreground text-background"
-                      : "border border-border bg-surface/50 text-muted hover:border-foreground hover:text-foreground"
+                  onClick={() => setAvailabilityFilter("all")}
+                  className={`rounded-full px-3.5 py-1.5 font-medium transition-colors ${
+                    availabilityFilter === "all"
+                      ? "bg-surface-elevated text-foreground shadow-xs"
+                      : "text-muted hover:text-foreground"
                   }`}
                 >
-                  {series}
+                  All Works
                 </button>
-              );
-            })}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="flex rounded-full border border-border bg-surface/40 p-0.5 text-xs">
-              <button
-                type="button"
-                onClick={() => setAvailabilityFilter("all")}
-                className={`rounded-full px-3.5 py-1.5 font-medium transition-colors ${
-                  availabilityFilter === "all"
-                    ? "bg-surface-elevated text-foreground shadow-xs"
-                    : "text-muted hover:text-foreground"
-                }`}
-              >
-                All Works
-              </button>
-              <button
-                type="button"
-                onClick={() => setAvailabilityFilter("available")}
-                className={`rounded-full px-3.5 py-1.5 font-medium transition-colors ${
-                  availabilityFilter === "available"
-                    ? "bg-surface-elevated text-foreground shadow-xs"
-                    : "text-muted hover:text-foreground"
-                }`}
-              >
-                Available
-              </button>
-            </div>
-
-            <div className="relative min-w-[220px] flex-1 sm:flex-initial">
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search title, medium, year..."
-                className="w-full rounded-full border border-border bg-surface-elevated py-2 pl-9 pr-4 text-xs text-foreground outline-none transition-colors focus:border-accent"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Portfolio Grid */}
-        {filteredPaintings.length === 0 ? (
-          <div className="my-16 rounded-2xl border border-dashed border-border bg-surface/40 px-6 py-16 text-center">
-            <p className="font-serif text-2xl text-foreground">
-              No paintings match your current filter
-            </p>
-            <p className="mt-2 text-sm text-muted">
-              {paintings.length === 0
-                ? "Post your first painting from the Artist Studio to open the gallery."
-                : "Try clearing your search or selecting another series."}
-            </p>
-            <div className="mt-6 flex justify-center gap-3">
-              {paintings.length > 0 ? (
                 <button
                   type="button"
-                  onClick={() => {
-                    setSelectedSeries("All");
-                    setAvailabilityFilter("all");
-                    setSearchQuery("");
-                  }}
-                  className="rounded-full border border-foreground px-5 py-2 text-xs font-medium uppercase tracking-[0.16em]"
+                  onClick={() => setAvailabilityFilter("available")}
+                  className={`rounded-full px-3.5 py-1.5 font-medium transition-colors ${
+                    availabilityFilter === "available"
+                      ? "bg-surface-elevated text-foreground shadow-xs"
+                      : "text-muted hover:text-foreground"
+                  }`}
                 >
-                  Reset Filters
+                  Available
                 </button>
-              ) : (
-                <Link
-                  href="/studio"
-                  className="rounded-full bg-foreground px-5 py-2.5 text-xs font-medium uppercase tracking-[0.16em] text-background"
-                >
-                  Post First Painting
-                </Link>
-              )}
+              </div>
+
+              <div className="relative min-w-[220px] flex-1 sm:flex-initial">
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search title, medium, year..."
+                  className="w-full rounded-full border border-border bg-surface-elevated py-2 pl-9 pr-4 text-xs text-foreground outline-none transition-colors focus:border-accent"
+                />
+              </div>
             </div>
           </div>
-        ) : (
-          <div className="mt-10 columns-1 gap-8 sm:columns-2 lg:columns-3">
-            {filteredPaintings.map((painting, idx) => {
-              const availability = AVAILABILITY_META[painting.availability];
-              return (
-                <article
-                  key={painting.id}
-                  className="mb-8 break-inside-avoid rounded-2xl border border-border/80 bg-surface-elevated p-3.5 shadow-[0_12px_30px_rgba(26,24,22,0.04)] transition-all duration-300 hover:border-foreground/30 hover:shadow-[0_18px_40px_rgba(26,24,22,0.08)]"
-                >
-                  <div className="group relative overflow-hidden rounded-xl bg-surface">
-                    <Link
-                      href={`/paintings/${painting.slug}`}
-                      className="block"
-                      style={{
-                        aspectRatio: `${painting.imageWidth} / ${painting.imageHeight}`,
-                      }}
-                    >
-                      <Image
-                        src={painting.imageUrl}
-                        alt={painting.title}
-                        fill
-                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                        className="object-cover transition-transform duration-700 group-hover:scale-[1.03]"
-                      />
-                    </Link>
 
-                    <button
-                      type="button"
-                      onClick={() => setLightboxIndex(idx)}
-                      aria-label={`Quick preview ${painting.title}`}
-                      className="absolute right-3 top-3 inline-flex h-9 w-9 items-center justify-center rounded-full bg-background/90 text-foreground opacity-0 shadow-sm backdrop-blur-sm transition-opacity group-hover:opacity-100 focus:opacity-100"
-                    >
-                      <Expand className="h-4 w-4" />
-                    </button>
-                  </div>
-
-                  <div className="px-1.5 pb-1 pt-4">
-                    <div className="flex items-start justify-between gap-3">
+          {/* Portfolio Grid */}
+          {filteredPaintings.length === 0 ? (
+            <div className="my-16 rounded-2xl border border-dashed border-border bg-surface/40 px-6 py-16 text-center">
+              <p className="font-serif text-2xl text-foreground">
+                No paintings match your current filter
+              </p>
+              <p className="mt-2 text-sm text-muted">
+                {paintings.length === 0
+                  ? "Post your first painting from the Artist Studio to open the gallery."
+                  : "Try clearing your search or selecting another series."}
+              </p>
+              <div className="mt-6 flex justify-center gap-3">
+                {paintings.length > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedSeries("All");
+                      setAvailabilityFilter("all");
+                      setMediumParam("");
+                      setSearchQuery("");
+                    }}
+                    className="rounded-full border border-foreground px-5 py-2 text-xs font-medium uppercase tracking-[0.16em]"
+                  >
+                    Reset Filters
+                  </button>
+                ) : (
+                  <Link
+                    href="/studio"
+                    className="rounded-full bg-foreground px-5 py-2.5 text-xs font-medium uppercase tracking-[0.16em] text-background"
+                  >
+                    Post First Painting
+                  </Link>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="mt-10 columns-1 gap-8 sm:columns-2 lg:columns-3">
+              {filteredPaintings.map((painting, idx) => {
+                const availability = AVAILABILITY_META[painting.availability];
+                return (
+                  <article
+                    key={painting.id}
+                    className="mb-8 break-inside-avoid rounded-2xl border border-border/80 bg-surface-elevated p-3.5 shadow-[0_12px_30px_rgba(26,24,22,0.04)] transition-all duration-300 hover:border-foreground/30 hover:shadow-[0_18px_40px_rgba(26,24,22,0.08)]"
+                  >
+                    <div className="group relative overflow-hidden rounded-xl bg-surface">
                       <Link
                         href={`/paintings/${painting.slug}`}
-                        className="font-serif text-2xl font-medium leading-snug text-foreground transition-colors hover:text-accent"
+                        className="block"
+                        style={{
+                          aspectRatio: `${painting.imageWidth} / ${painting.imageHeight}`,
+                        }}
                       >
-                        {painting.title}
-                      </Link>
-                      <span className="shrink-0 pt-1 text-xs font-medium text-muted">
-                        {painting.year}
-                      </span>
-                    </div>
-
-                    <p className="mt-1 text-xs text-muted">
-                      {painting.medium} &middot;{" "}
-                      {formatDimensions(painting.dimensions)}
-                    </p>
-
-                    <div className="mt-3 flex items-center justify-between border-t border-border/60 pt-3 text-xs">
-                      <span className="inline-flex items-center gap-1.5 text-muted">
-                        <span
-                          className={`h-2 w-2 rounded-full ${availability.dotClass}`}
+                        <Image
+                          src={painting.imageUrl}
+                          alt={painting.title}
+                          fill
+                          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                          className="object-cover transition-transform duration-700 group-hover:scale-[1.03]"
                         />
-                        {availability.label}
-                      </span>
-                      <span className="font-medium text-foreground">
-                        {painting.availability === "sold"
-                          ? "Private Collection"
-                          : formatPrice(painting.price, painting.currency)}
-                      </span>
+                      </Link>
+
+                      <button
+                        type="button"
+                        onClick={() => setLightboxIndex(idx)}
+                        aria-label={`Quick preview ${painting.title}`}
+                        className="absolute right-3 top-3 inline-flex h-9 w-9 items-center justify-center rounded-full bg-background/90 text-foreground opacity-0 shadow-sm backdrop-blur-sm transition-opacity group-hover:opacity-100 focus:opacity-100"
+                      >
+                        <Expand className="h-4 w-4" />
+                      </button>
                     </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        )}
-      </section>
+
+                    <div className="px-1.5 pb-1 pt-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <Link
+                          href={`/paintings/${painting.slug}`}
+                          className="font-serif text-2xl font-medium leading-snug text-foreground transition-colors hover:text-accent"
+                        >
+                          {painting.title}
+                        </Link>
+                        <span className="shrink-0 pt-1 text-xs font-medium text-muted">
+                          {painting.year}
+                        </span>
+                      </div>
+
+                      <p className="mt-1 text-xs text-muted">
+                        {painting.medium} &middot;{" "}
+                        {formatDimensions(painting.dimensions)}
+                      </p>
+
+                      <div className="mt-3 flex items-center justify-between border-t border-border/60 pt-3 text-xs">
+                        <span className="inline-flex items-center gap-1.5 text-muted">
+                          <span
+                            className={`h-2 w-2 rounded-full ${availability.dotClass}`}
+                          />
+                          {availability.label}
+                        </span>
+                        <span className="font-medium text-foreground">
+                          {painting.availability === "sold"
+                            ? "Private Collection"
+                            : formatPrice(painting.price, painting.currency)}
+                        </span>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      </div>
 
       {/* Lightbox Modal */}
       {activeLightbox && (
@@ -506,6 +586,6 @@ export function GalleryShowcase({
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }
