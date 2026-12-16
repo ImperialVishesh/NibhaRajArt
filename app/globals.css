@@ -1,0 +1,120 @@
+@import "tailwindcss";
+
+:root {
+  --background: #faf8f5;
+  --surface: #f2efe9;
+  --surface-elevated: #ffffff;
+  --foreground: #1a1816;
+  --muted: #6e675f;
+  --border: #e6e0d6;
+  --accent: #b86b4b;
+  --accent-dark: #975135;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-dark: var(--accent-dark);
+  --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-cormorant), ui-serif, Georgia, serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+}
+
+::selection {
+  background-color: rgba(184, 107, 75, 0.18);
+  color: #1a1816;
+}
+
+@keyframes galleryZoomStage {
+  0% {
+    opacity: 0;
+    transform: scale(0.84) translateY(24px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes galleryTitleReveal {
+  0% {
+    opacity: 0;
+    letter-spacing: 0.18em;
+    transform: translateY(18px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    letter-spacing: 0.02em;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes dividedPieceFloat {
+  0% {
+    opacity: 0;
+    transform: translateY(36px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-gallery-zoom {
+  animation: galleryZoomStage 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-title-reveal {
+  animation: galleryTitleReveal 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both;
+}
+
+.animate-piece-reveal {
+  animation: dividedPieceFloat 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes tubeIgnite {
+  0% {
+    opacity: 0.25;
+    filter: brightness(0.75);
+    transform: scaleX(0.96);
+  }
+  40% {
+    opacity: 0.7;
+    filter: brightness(1.05);
+  }
+  60% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 1;
+    filter: brightness(1);
+    transform: scaleX(1);
+  }
+}
+
+.animate-tube-ignite {
+  animation: tubeIgnite 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-gallery-zoom,
+  .animate-title-reveal,
+  .animate-piece-reveal,
+  .animate-tube-ignite {
+    animation: none !important;
+  }
+}
