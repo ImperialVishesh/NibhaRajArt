@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ShieldCheck, Truck } from "lucide-react";
+import { DividedPaintingDetails } from "@/components/DividedPaintingDetails";
 import { InquiryForm } from "@/components/InquiryForm";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -198,6 +199,15 @@ export default async function PaintingDetailPage({
               />
             </div>
           </div>
+        </div>
+
+        {/* Divided Multi-Piece Detail Studies */}
+        <div className="mt-20 overflow-hidden rounded-3xl border border-border shadow-xs">
+          <DividedPaintingDetails
+            painting={painting}
+            artistName={profile.artistName}
+            showActions={false}
+          />
         </div>
 
         {/* Related works */}
