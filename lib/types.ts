@@ -79,7 +79,11 @@ export interface CollectorInquiry {
   createdAt: string;
 }
 
+export type AppEnvironment = "development" | "preview" | "production";
+
 export interface BackendStatus {
+  environment: AppEnvironment;
+  mongoDbName: string;
   supabaseConfigured: boolean;
   mongodbConfigured: boolean;
   blobConfigured: boolean;

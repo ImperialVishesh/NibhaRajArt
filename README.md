@@ -14,23 +14,34 @@ A contemporary fine-art painting portfolio and artist studio manager built with 
 - **Image Storage (`/api/upload`)**:
   - Powered by **Vercel Blob** (`@vercel/blob`) with multipart image uploads and automatic cleanup when paintings are deleted or images are replaced.
 
-## Quick Setup
+## Dev vs Prod Environments
 
-1. Copy `.env.example` to `.env.local`:
+The app separates **development** and **production** databases automatically using Next.js environment files and `MONGODB_DB_NAME`:
+
+| Environment | When Used | Local Secret File | Default MongoDB DB |
+| --- | --- | --- | --- |
+| **Development** | `npm run dev` (or Vercel `dev` Preview) | `.env.development.local` | `nibha_raj_art_dev` |
+| **Production** | `npm run build && npm run start` (or Vercel `main` Production) | `.env.production.local` | `nibha_raj_art_prod` |
+
+Non-secret defaults live in `.env.development` and `.env.production`. Secret keys live in `.env.development.local` and `.env.production.local` (both gitignored).
+
+### Local Setup
+
+1. Create your two local secret files from `.env.example`:
 
 ```bash
-cp .env.example .env.local
+cp .env.example .env.development.local
+cp .env.example .env.production.local
 ```
 
-2. Fill in your credentials in `.env.local`:
-   - `NEXT_PUBLIC_SUPABASE_URL` & `NEXT_PUBLIC_SUPABASE_ANON_KEY` (and optional `ADMIN_EMAILS`)
-   - `MONGODB_URI` & `MONGODB_DB_NAME`
-   - `BLOB_READ_WRITE_TOKEN`
-3. In your Supabase Dashboard under **Authentication -> URL Configuration**, add `http://localhost:3000/auth/callback` (and your production URL `/auth/callback`) to Redirect URLs.
-4. Start the development server:
+2. In `.env.development.local`, set `MONGODB_DB_NAME=nibha_raj_art_dev` alongside your dev Supabase, MongoDB, and Vercel Blob keys.
+3. In `.env.production.local`, set `MONGODB_DB_NAME=nibha_raj_art_prod` (and your prod cluster/Supabase/Blob keys if separate).
+   - *Tip:* If you previously used `.env.local`, remove or rename it to `.env.development.local` so it doesn't override `.env.production.local`.
+4. In your Supabase Dashboard under **Authentication -> URL Configuration**, add your local (`http://localhost:3000/auth/callback` or `3001`) and production (`/auth/callback`) Redirect URLs.
+5. Start the development server:
 
 ```bash
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) to view the gallery and [http://localhost:3000/studio](http://localhost:3000/studio) to sign in and post paintings.
+Open [http://localhost:3000](http://localhost:3000) to view the gallery and [http://localhost:3000/studio](http://localhost:3000/studio) to sign in and post paintings. The Studio header displays the active environment and MongoDB database name (`development · nibha_raj_art_dev` vs `production · nibha_raj_art_prod`).

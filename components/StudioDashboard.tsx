@@ -255,9 +255,18 @@ export function StudioDashboard({
       <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-4 lg:px-10">
           <div>
-            <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.2em] text-muted">
+            <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium uppercase tracking-[0.2em] text-muted">
               <UserCheck className="h-3.5 w-3.5 text-emerald-700" />
               <span>Supabase Authenticated &middot; {userEmail}</span>
+              <span
+                className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold tracking-[0.16em] ${
+                  backendStatus.environment === "production"
+                    ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+                    : "border-amber-300 bg-amber-50 text-amber-900"
+                }`}
+              >
+                {backendStatus.environment} &middot; {backendStatus.mongoDbName}
+              </span>
             </div>
             <h1 className="font-serif text-2xl font-medium text-foreground sm:text-3xl">
               {profile.artistName} &mdash; Studio Manager
@@ -328,7 +337,9 @@ export function StudioDashboard({
                     : "bg-amber-500"
                 }`}
               />
-              {backendStatus.mongodbConfigured ? "Configured" : "Needs MONGODB_URI"}
+              {backendStatus.mongodbConfigured
+                ? `Connected (${backendStatus.mongoDbName})`
+                : "Needs MONGODB_URI"}
             </span>
           </div>
           <div className="flex items-center justify-between rounded-xl bg-surface-elevated px-4 py-3 border border-border/60">

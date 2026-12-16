@@ -1,11 +1,10 @@
 import { MongoClient, type Db } from "mongodb";
+import { getMongoDbName } from "./env";
 
 declare global {
   var _mongoClientPromise: Promise<MongoClient> | undefined;
   var _mongoIndexesPromise: Promise<void> | undefined;
 }
-
-const DB_NAME = process.env.MONGODB_DB_NAME?.trim() || "nibha_raj_art";
 
 async function ensureIndexes(db: Db): Promise<void> {
   await Promise.all([
@@ -42,7 +41,7 @@ export async function getMongoClient(): Promise<MongoClient> {
 
 export async function getDatabase(): Promise<Db> {
   const client = await getMongoClient();
-  const db = client.db(DB_NAME);
+  const db = client.db(getMongoDbName());
 
   if (!globalThis._mongoIndexesPromise) {
     globalThis._mongoIndexesPromise = ensureIndexes(db).catch((err) => {

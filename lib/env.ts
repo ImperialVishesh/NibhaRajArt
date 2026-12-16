@@ -1,4 +1,23 @@
-import type { BackendStatus } from "./types";
+import type { AppEnvironment, BackendStatus } from "./types";
+
+export function getAppEnvironment(): AppEnvironment {
+  const explicit = process.env.NEXT_PUBLIC_APP_ENV?.trim().toLowerCase();
+  if (explicit === "production" || explicit === "prod") return "production";
+  if (explicit === "preview" || explicit === "staging") return "preview";
+  if (explicit === "development" || explicit === "dev") return "development";
+
+  if (process.env.VERCEL_ENV === "production") return "production";
+  if (process.env.VERCEL_ENV === "preview") return "preview";
+  return process.env.NODE_ENV === "production" ? "production" : "development";
+}
+
+export function getMongoDbName(): string {
+  const explicit = process.env.MONGODB_DB_NAME?.trim();
+  if (explicit) return explicit;
+  return getAppEnvironment() === "production"
+    ? "nibha_raj_art_prod"
+    : "nibha_raj_art_dev";
+}
 
 export function isSupabaseConfigured(): boolean {
   return Boolean(
@@ -33,6 +52,8 @@ export function isAdminEmail(email?: string | null): boolean {
 
 export function getBackendStatus(): BackendStatus {
   return {
+    environment: getAppEnvironment(),
+    mongoDbName: getMongoDbName(),
     supabaseConfigured: isSupabaseConfigured(),
     mongodbConfigured: isMongoConfigured(),
     blobConfigured: isBlobConfigured(),
