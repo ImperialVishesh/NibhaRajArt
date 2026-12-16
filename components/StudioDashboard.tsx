@@ -1,0 +1,834 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useMemo, useState, type FormEvent } from "react";
+import {
+  CheckCircle2,
+  ExternalLink,
+  Eye,
+  EyeOff,
+  Inbox,
+  Loader2,
+  LogOut,
+  Pencil,
+  Plus,
+  Star,
+  Trash2,
+  UserCheck,
+} from "lucide-react";
+import {
+  AVAILABILITY_META,
+  formatDimensions,
+  formatPrice,
+} from "@/lib/format";
+import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import type {
+  ArtistProfile,
+  AvailabilityStatus,
+  BackendStatus,
+  CollectorInquiry,
+  InquiryStatus,
+  Painting,
+} from "@/lib/types";
+import { PaintingFormModal } from "./PaintingFormModal";
+
+interface StudioDashboardProps {
+  initialPaintings: Painting[];
+  initialInquiries: CollectorInquiry[];
+  initialProfile: ArtistProfile;
+  backendStatus: BackendStatus;
+  userEmail: string;
+  usingSampleData: boolean;
+}
+
+export function StudioDashboard({
+  initialPaintings,
+  initialInquiries,
+  initialProfile,
+  backendStatus,
+  userEmail,
+  usingSampleData,
+}: StudioDashboardProps) {
+  const router = useRouter();
+  const [paintings, setPaintings] = useState<Painting[]>(initialPaintings);
+  const [inquiries, setInquiries] =
+    useState<CollectorInquiry[]>(initialInquiries);
+  const [profile, setProfile] = useState<ArtistProfile>(initialProfile);
+
+  const [activeTab, setActiveTab] = useState<
+    "paintings" | "inquiries" | "profile"
+  >("paintings");
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingPainting, setEditingPainting] = useState<Painting | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+
+  // Profile form state
+  const [artistName, setArtistName] = useState(profile.artistName);
+  const [tagline, setTagline] = useState(profile.tagline);
+  const [location, setLocation] = useState(profile.location);
+  const [statement, setStatement] = useState(profile.statement);
+  const [biography, setBiography] = useState(profile.biography);
+  const [exhibitionsText, setExhibitionsText] = useState(
+    profile.exhibitions.join("\n")
+  );
+  const [commissionsOpen, setCommissionsOpen] = useState(
+    profile.commissionsOpen
+  );
+  const [contactEmail, setContactEmail] = useState(profile.contactEmail);
+  const [instagramHandle, setInstagramHandle] = useState(
+    profile.instagramHandle
+  );
+  const [savingProfile, setSavingProfile] = useState(false);
+
+  const existingSeries = useMemo(() => {
+    return Array.from(new Set(paintings.map((p) => p.series).filter(Boolean)));
+  }, [paintings]);
+
+  const unreadInquiries = useMemo(
+    () => inquiries.filter((inq) => inq.status === "unread").length,
+    [inquiries]
+  );
+
+  const stats = useMemo(() => {
+    return {
+      total: paintings.length,
+      available: paintings.filter((p) => p.availability === "available").length,
+      soldOrReserved: paintings.filter(
+        (p) => p.availability === "sold" || p.availability === "reserved"
+      ).length,
+      unreadInquiries,
+    };
+  }, [paintings, unreadInquiries]);
+
+  function notify(message: string) {
+    setToast(message);
+    setTimeout(() => setToast(null), 4000);
+  }
+
+  async function handleSignOut() {
+    const supabase = createSupabaseBrowserClient();
+    if (supabase) {
+      await supabase.auth.signOut();
+    }
+    router.push("/studio/login");
+    router.refresh();
+  }
+
+  async function handleQuickPatch(
+    painting: Painting,
+    updates: Partial<Painting>
+  ) {
+    if (usingSampleData) {
+      notify("Connect MongoDB in .env.local to persist changes.");
+      return;
+    }
+
+    setBusyId(painting.id);
+    try {
+      const response = await fetch(`/api/paintings/${painting.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(updates),
+      });
+      const data = (await response.json()) as {
+        painting?: Painting;
+        error?: string;
+      };
+      if (!response.ok || !data.painting) {
+        throw new Error(data.error || "Update failed.");
+      }
+
+      setPaintings((prev) =>
+        prev.map((item) => (item.id === painting.id ? data.painting! : item))
+      );
+      notify(`Updated "${data.painting.title}".`);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "Could not update painting.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleDelete(painting: Painting) {
+    if (usingSampleData) {
+      notify("Sample paintings cannot be deleted. Connect MongoDB first.");
+      return;
+    }
+    if (
+      !window.confirm(
+        `Delete "${painting.title}" from MongoDB and remove its image from Vercel Blob?`
+      )
+    ) {
+      return;
+    }
+
+    setBusyId(painting.id);
+    try {
+      const response = await fetch(`/api/paintings/${painting.id}`, {
+        method: "DELETE",
+      });
+      const data = (await response.json()) as { error?: string };
+      if (!response.ok) {
+        throw new Error(data.error || "Delete failed.");
+      }
+      setPaintings((prev) => prev.filter((item) => item.id !== painting.id));
+      notify(`Deleted "${painting.title}".`);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "Failed to delete painting.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleInquiryStatus(id: string, status: InquiryStatus) {
+    setBusyId(id);
+    try {
+      const response = await fetch("/api/inquiries", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, status }),
+      });
+      const data = (await response.json()) as {
+        inquiry?: CollectorInquiry;
+        error?: string;
+      };
+      if (!response.ok || !data.inquiry) {
+        throw new Error(data.error || "Failed to update inquiry.");
+      }
+      setInquiries((prev) =>
+        prev.map((item) => (item.id === id ? data.inquiry! : item))
+      );
+      notify("Inquiry status updated.");
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "Update failed.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleSaveProfile(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setSavingProfile(true);
+    try {
+      const response = await fetch("/api/profile", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          artistName,
+          tagline,
+          location,
+          statement,
+          biography,
+          exhibitions: exhibitionsText
+            .split("\n")
+            .map((line) => line.trim())
+            .filter(Boolean),
+          commissionsOpen,
+          contactEmail,
+          instagramHandle,
+        }),
+      });
+      const data = (await response.json()) as {
+        profile?: ArtistProfile;
+        error?: string;
+      };
+      if (!response.ok || !data.profile) {
+        throw new Error(data.error || "Failed to save artist profile.");
+      }
+      setProfile(data.profile);
+      notify("Artist bio & settings saved to MongoDB.");
+    } catch (err) {
+      notify(
+        err instanceof Error ? err.message : "Could not save profile settings."
+      );
+    } finally {
+      setSavingProfile(false);
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-background">
+      {/* Studio Top Bar */}
+      <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur-md">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-4 lg:px-10">
+          <div>
+            <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.2em] text-muted">
+              <UserCheck className="h-3.5 w-3.5 text-emerald-700" />
+              <span>Supabase Authenticated &middot; {userEmail}</span>
+            </div>
+            <h1 className="font-serif text-2xl font-medium text-foreground sm:text-3xl">
+              {profile.artistName} &mdash; Studio Manager
+            </h1>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 rounded-full border border-border px-4 py-2 text-xs font-medium uppercase tracking-[0.14em] text-foreground transition-colors hover:border-foreground"
+            >
+              View Gallery
+              <ExternalLink className="h-3.5 w-3.5" />
+            </Link>
+            <button
+              type="button"
+              onClick={() => {
+                setEditingPainting(null);
+                setModalOpen(true);
+              }}
+              className="inline-flex items-center gap-2 rounded-full bg-foreground px-5 py-2 text-xs font-medium uppercase tracking-[0.14em] text-background transition-colors hover:bg-accent"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Post Painting
+            </button>
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="inline-flex items-center gap-1.5 rounded-full border border-border px-4 py-2 text-xs font-medium uppercase tracking-[0.14em] text-muted transition-colors hover:border-foreground hover:text-foreground"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              Sign Out
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-7xl space-y-8 px-6 py-8 lg:px-10">
+        {toast && (
+          <div className="flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-3 text-xs font-medium text-emerald-900">
+            <CheckCircle2 className="h-4 w-4 text-emerald-700" />
+            {toast}
+          </div>
+        )}
+
+        {/* Service Health Strip */}
+        <section className="grid gap-3 rounded-2xl border border-border bg-surface/50 p-4 text-xs sm:grid-cols-3">
+          <div className="flex items-center justify-between rounded-xl bg-surface-elevated px-4 py-3 border border-border/60">
+            <span className="font-medium text-foreground">Supabase Auth</span>
+            <span className="inline-flex items-center gap-1.5 text-emerald-700">
+              <span className="h-2 w-2 rounded-full bg-emerald-600" />
+              Connected
+            </span>
+          </div>
+          <div className="flex items-center justify-between rounded-xl bg-surface-elevated px-4 py-3 border border-border/60">
+            <span className="font-medium text-foreground">MongoDB Database</span>
+            <span
+              className={`inline-flex items-center gap-1.5 ${
+                backendStatus.mongodbConfigured
+                  ? "text-emerald-700"
+                  : "text-amber-700"
+              }`}
+            >
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  backendStatus.mongodbConfigured
+                    ? "bg-emerald-600"
+                    : "bg-amber-500"
+                }`}
+              />
+              {backendStatus.mongodbConfigured ? "Configured" : "Needs MONGODB_URI"}
+            </span>
+          </div>
+          <div className="flex items-center justify-between rounded-xl bg-surface-elevated px-4 py-3 border border-border/60">
+            <span className="font-medium text-foreground">Vercel Blob Storage</span>
+            <span
+              className={`inline-flex items-center gap-1.5 ${
+                backendStatus.blobConfigured
+                  ? "text-emerald-700"
+                  : "text-amber-700"
+              }`}
+            >
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  backendStatus.blobConfigured ? "bg-emerald-600" : "bg-amber-500"
+                }`}
+              />
+              {backendStatus.blobConfigured ? "Configured" : "Needs BLOB_READ_WRITE_TOKEN"}
+            </span>
+          </div>
+        </section>
+
+        {/* Stats */}
+        <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <div className="rounded-2xl border border-border bg-surface-elevated p-5">
+            <p className="text-xs uppercase tracking-[0.14em] text-muted">
+              Total Paintings
+            </p>
+            <p className="mt-2 font-serif text-4xl font-medium text-foreground">
+              {stats.total}
+            </p>
+          </div>
+          <div className="rounded-2xl border border-border bg-surface-elevated p-5">
+            <p className="text-xs uppercase tracking-[0.14em] text-muted">
+              Available Works
+            </p>
+            <p className="mt-2 font-serif text-4xl font-medium text-emerald-800">
+              {stats.available}
+            </p>
+          </div>
+          <div className="rounded-2xl border border-border bg-surface-elevated p-5">
+            <p className="text-xs uppercase tracking-[0.14em] text-muted">
+              Sold / Reserved
+            </p>
+            <p className="mt-2 font-serif text-4xl font-medium text-foreground">
+              {stats.soldOrReserved}
+            </p>
+          </div>
+          <div className="rounded-2xl border border-border bg-surface-elevated p-5">
+            <p className="text-xs uppercase tracking-[0.14em] text-muted">
+              Unread Inquiries
+            </p>
+            <p className="mt-2 font-serif text-4xl font-medium text-accent">
+              {stats.unreadInquiries}
+            </p>
+          </div>
+        </section>
+
+        {/* Tabs */}
+        <div className="flex flex-wrap gap-2 border-b border-border pb-3">
+          <button
+            type="button"
+            onClick={() => setActiveTab("paintings")}
+            className={`rounded-full px-5 py-2 text-xs font-medium uppercase tracking-[0.14em] transition-colors ${
+              activeTab === "paintings"
+                ? "bg-foreground text-background"
+                : "text-muted hover:text-foreground"
+            }`}
+          >
+            Paintings ({paintings.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("inquiries")}
+            className={`inline-flex items-center gap-2 rounded-full px-5 py-2 text-xs font-medium uppercase tracking-[0.14em] transition-colors ${
+              activeTab === "inquiries"
+                ? "bg-foreground text-background"
+                : "text-muted hover:text-foreground"
+            }`}
+          >
+            <Inbox className="h-3.5 w-3.5" />
+            Collector Inquiries ({inquiries.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("profile")}
+            className={`rounded-full px-5 py-2 text-xs font-medium uppercase tracking-[0.14em] transition-colors ${
+              activeTab === "profile"
+                ? "bg-foreground text-background"
+                : "text-muted hover:text-foreground"
+            }`}
+          >
+            Artist Bio &amp; Settings
+          </button>
+        </div>
+
+        {/* Paintings Tab */}
+        {activeTab === "paintings" && (
+          <section className="space-y-4">
+            {usingSampleData && (
+              <div className="rounded-2xl border border-amber-200 bg-amber-50/70 px-5 py-3 text-xs text-amber-950">
+                Showing sample gallery artworks because{" "}
+                <code className="font-mono">MONGODB_URI</code> is not yet set.
+                Add MongoDB and Vercel Blob keys in{" "}
+                <code className="font-mono">.env.local</code> to publish your
+                own paintings.
+              </div>
+            )}
+
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {paintings.map((painting) => {
+                const isBusy = busyId === painting.id;
+                const avail = AVAILABILITY_META[painting.availability];
+                return (
+                  <div
+                    key={painting.id}
+                    className="flex flex-col overflow-hidden rounded-2xl border border-border bg-surface-elevated shadow-xs"
+                  >
+                    <div className="relative aspect-[4/3] w-full bg-surface">
+                      <Image
+                        src={painting.imageUrl}
+                        alt={painting.title}
+                        fill
+                        sizes="(max-width: 1024px) 50vw, 33vw"
+                        className="object-cover"
+                      />
+                      <div className="absolute left-3 top-3 flex gap-1.5">
+                        {painting.featured && (
+                          <span className="rounded-full bg-foreground/90 px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.14em] text-background">
+                            Featured
+                          </span>
+                        )}
+                        {!painting.published && (
+                          <span className="rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.14em] text-amber-900">
+                            Draft
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-1 flex-col justify-between p-5">
+                      <div>
+                        <div className="flex items-start justify-between gap-2">
+                          <h3 className="font-serif text-2xl font-medium text-foreground">
+                            {painting.title}
+                          </h3>
+                          <span className="text-xs text-muted">
+                            {painting.year}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-xs text-muted">
+                          {painting.series} &middot; {painting.medium}
+                        </p>
+                        <p className="mt-1 text-xs text-muted">
+                          {formatDimensions(painting.dimensions)} &middot;{" "}
+                          {formatPrice(painting.price, painting.currency)}
+                        </p>
+                      </div>
+
+                      <div className="mt-5 space-y-3 border-t border-border pt-4">
+                        <div className="flex items-center justify-between gap-2">
+                          <span
+                            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium ${avail.badgeClass}`}
+                          >
+                            <span
+                              className={`h-1.5 w-1.5 rounded-full ${avail.dotClass}`}
+                            />
+                            {avail.label}
+                          </span>
+                          <select
+                            aria-label={`Availability for ${painting.title}`}
+                            value={painting.availability}
+                            disabled={isBusy}
+                            onChange={(e) =>
+                              void handleQuickPatch(painting, {
+                                availability: e.target
+                                  .value as AvailabilityStatus,
+                              })
+                            }
+                            className="rounded-lg border border-border bg-background px-2.5 py-1 text-xs text-foreground outline-none"
+                          >
+                            <option value="available">Available</option>
+                            <option value="reserved">Reserved</option>
+                            <option value="sold">Sold</option>
+                            <option value="not_for_sale">Private</option>
+                          </select>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() =>
+                                void handleQuickPatch(painting, {
+                                  featured: !painting.featured,
+                                })
+                              }
+                              title="Toggle featured"
+                              className={`inline-flex h-8 w-8 items-center justify-center rounded-full border transition-colors ${
+                                painting.featured
+                                  ? "border-amber-300 bg-amber-50 text-amber-700"
+                                  : "border-border text-muted hover:text-foreground"
+                              }`}
+                            >
+                              <Star className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() =>
+                                void handleQuickPatch(painting, {
+                                  published: !painting.published,
+                                })
+                              }
+                              title={
+                                painting.published
+                                  ? "Published (click to hide)"
+                                  : "Draft (click to publish)"
+                              }
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border text-muted transition-colors hover:text-foreground"
+                            >
+                              {painting.published ? (
+                                <Eye className="h-3.5 w-3.5" />
+                              ) : (
+                                <EyeOff className="h-3.5 w-3.5" />
+                              )}
+                            </button>
+                          </div>
+
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => {
+                                setEditingPainting(painting);
+                                setModalOpen(true);
+                              }}
+                              className="inline-flex items-center gap-1 rounded-full border border-border px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-foreground"
+                            >
+                              <Pencil className="h-3 w-3" />
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => void handleDelete(painting)}
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-red-200 text-red-700 transition-colors hover:bg-red-50"
+                              title="Delete painting"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* Inquiries Tab */}
+        {activeTab === "inquiries" && (
+          <section className="space-y-4">
+            {inquiries.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-border bg-surface/40 p-12 text-center">
+                <p className="font-serif text-2xl text-foreground">
+                  No collector inquiries yet
+                </p>
+                <p className="mt-2 text-sm text-muted">
+                  Messages submitted from your artwork pages and Inquire page
+                  will appear here.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {inquiries.map((inq) => (
+                  <div
+                    key={inq.id}
+                    className="rounded-2xl border border-border bg-surface-elevated p-6"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-4">
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="font-serif text-2xl font-medium text-foreground">
+                            {inq.subject}
+                          </h3>
+                          <span className="rounded-full border border-border bg-surface px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.14em] text-muted">
+                            {inq.status}
+                          </span>
+                        </div>
+                        <p className="text-xs text-muted">
+                          From <strong>{inq.name}</strong> ({inq.email}) &middot;{" "}
+                          {new Date(inq.createdAt).toLocaleDateString()}
+                          {inq.paintingTitle && (
+                            <> &middot; Artwork: {inq.paintingTitle}</>
+                          )}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <select
+                          value={inq.status}
+                          disabled={busyId === inq.id}
+                          onChange={(e) =>
+                            void handleInquiryStatus(
+                              inq.id,
+                              e.target.value as InquiryStatus
+                            )
+                          }
+                          className="rounded-full border border-border bg-background px-3 py-1.5 text-xs outline-none"
+                        >
+                          <option value="unread">Unread</option>
+                          <option value="read">Read</option>
+                          <option value="replied">Replied</option>
+                          <option value="archived">Archived</option>
+                        </select>
+                        <a
+                          href={`mailto:${inq.email}?subject=${encodeURIComponent(`Re: ${inq.subject}`)}`}
+                          className="rounded-full bg-foreground px-4 py-1.5 text-xs font-medium text-background transition-colors hover:bg-accent"
+                        >
+                          Reply
+                        </a>
+                      </div>
+                    </div>
+
+                    <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-foreground/85">
+                      {inq.message}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* Artist Profile Tab */}
+        {activeTab === "profile" && (
+          <section className="max-w-3xl rounded-2xl border border-border bg-surface-elevated p-6 sm:p-8">
+            <h2 className="font-serif text-3xl font-medium text-foreground">
+              Artist Bio &amp; Portfolio Settings
+            </h2>
+            <p className="mt-1 text-xs text-muted">
+              Changes saved here update your home statement, About page, and
+              footer across the site.
+            </p>
+
+            <form onSubmit={handleSaveProfile} className="mt-6 space-y-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.14em] text-muted">
+                    Artist Name
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={artistName}
+                    onChange={(e) => setArtistName(e.target.value)}
+                    className="w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm outline-none focus:border-accent"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.14em] text-muted">
+                    Location
+                  </label>
+                  <input
+                    type="text"
+                    value={location}
+                    onChange={(e) => setLocation(e.target.value)}
+                    className="w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm outline-none focus:border-accent"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.14em] text-muted">
+                  Hero Tagline
+                </label>
+                <input
+                  type="text"
+                  value={tagline}
+                  onChange={(e) => setTagline(e.target.value)}
+                  className="w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm outline-none focus:border-accent"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.14em] text-muted">
+                  Artist Statement
+                </label>
+                <textarea
+                  rows={3}
+                  required
+                  value={statement}
+                  onChange={(e) => setStatement(e.target.value)}
+                  className="w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm outline-none focus:border-accent"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.14em] text-muted">
+                  Biography
+                </label>
+                <textarea
+                  rows={4}
+                  value={biography}
+                  onChange={(e) => setBiography(e.target.value)}
+                  className="w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm outline-none focus:border-accent"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.14em] text-muted">
+                  Selected Exhibitions (one per line)
+                </label>
+                <textarea
+                  rows={4}
+                  value={exhibitionsText}
+                  onChange={(e) => setExhibitionsText(e.target.value)}
+                  className="w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm outline-none focus:border-accent"
+                />
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.14em] text-muted">
+                    Contact Email
+                  </label>
+                  <input
+                    type="email"
+                    value={contactEmail}
+                    onChange={(e) => setContactEmail(e.target.value)}
+                    className="w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm outline-none focus:border-accent"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.14em] text-muted">
+                    Instagram Handle
+                  </label>
+                  <input
+                    type="text"
+                    value={instagramHandle}
+                    onChange={(e) => setInstagramHandle(e.target.value)}
+                    className="w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm outline-none focus:border-accent"
+                  />
+                </div>
+              </div>
+
+              <label className="inline-flex cursor-pointer items-center gap-2.5 pt-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={commissionsOpen}
+                  onChange={(e) => setCommissionsOpen(e.target.checked)}
+                  className="h-4 w-4 accent-accent"
+                />
+                <span>Open for select commissions</span>
+              </label>
+
+              <div className="pt-4">
+                <button
+                  type="submit"
+                  disabled={savingProfile}
+                  className="inline-flex items-center gap-2 rounded-full bg-foreground px-6 py-3 text-xs font-medium uppercase tracking-[0.16em] text-background transition-colors hover:bg-accent disabled:opacity-60"
+                >
+                  {savingProfile && (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  )}
+                  Save Profile Settings
+                </button>
+              </div>
+            </form>
+          </section>
+        )}
+      </main>
+
+      {modalOpen && (
+        <PaintingFormModal
+          painting={editingPainting}
+          existingSeries={existingSeries}
+          blobConfigured={backendStatus.blobConfigured}
+          onClose={() => {
+            setModalOpen(false);
+            setEditingPainting(null);
+          }}
+          onSaved={(saved, mode) => {
+            if (mode === "create") {
+              setPaintings((prev) => [saved, ...prev]);
+              notify(`Published "${saved.title}" to your portfolio.`);
+            } else {
+              setPaintings((prev) =>
+                prev.map((item) => (item.id === saved.id ? saved : item))
+              );
+              notify(`Saved changes to "${saved.title}".`);
+            }
+            setModalOpen(false);
+            setEditingPainting(null);
+          }}
+        />
+      )}
+    </div>
+  );
+}
