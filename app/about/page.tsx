@@ -87,7 +87,12 @@ export default async function AboutPage() {
                     Email
                   </dt>
                   <dd className="mt-0.5 font-medium text-foreground">
-                    {profile.contactEmail}
+                    <a
+                      href={`mailto:${profile.contactEmail}`}
+                      className="underline decoration-border underline-offset-4 transition-colors hover:decoration-accent"
+                    >
+                      {profile.contactEmail}
+                    </a>
                   </dd>
                 </div>
                 {profile.instagramHandle && (

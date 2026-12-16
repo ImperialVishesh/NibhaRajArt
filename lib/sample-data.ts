@@ -3,7 +3,7 @@ import type { ArtistProfile, Painting } from "./types";
 export const DEFAULT_ARTIST_PROFILE: ArtistProfile = {
   artistName: "Nibha Raj",
   tagline: "Contemporary Oil, Pigment & Botanical Studies",
-  location: "New Delhi & Studio Archive",
+  location: "Patna, Bihar, India",
   statement:
     "My paintings linger in the threshold between memory and landscape—where mineral earth pigments, monsoon light, and botanical stillness settle onto raw linen.",
   biography:
@@ -14,7 +14,7 @@ export const DEFAULT_ARTIST_PROFILE: ArtistProfile = {
     "2023 — Botanical Fragments, Monsoon Residency Open Studio",
   ],
   commissionsOpen: true,
-  contactEmail: "studio@nibharaj.art",
+  contactEmail: "nibharaj1279@gmail.com",
   instagramHandle: "@nibharaj.art",
   updatedAt: new Date("2026-01-15T10:00:00.000Z").toISOString(),
 };
