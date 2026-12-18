@@ -4,6 +4,8 @@ import {
 } from "@/components/GalleryShowcase";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
+import { getStudioAuth } from "@/lib/auth";
+import { getRecentCutoffMs } from "@/lib/format";
 import { listPaintings } from "@/lib/paintings";
 import { getArtistProfile } from "@/lib/profile";
 
@@ -20,11 +22,12 @@ export default async function HomePage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const [resolvedParams, { paintings, usingSampleData }, profile] =
+  const [resolvedParams, { paintings, usingSampleData }, profile, auth] =
     await Promise.all([
       searchParams,
       listPaintings({ includeUnpublished: false }),
       getArtistProfile(),
+      getStudioAuth(),
     ]);
 
   const seriesList = Array.from(
@@ -39,20 +42,41 @@ export default async function HomePage({
   const maxPriceRaw = firstParam(resolvedParams.maxPrice);
   const minPriceRaw = firstParam(resolvedParams.minPrice);
 
+  const sortParam = firstParam(resolvedParams.sort);
+  const mediumParam = firstParam(resolvedParams.medium);
+  const seriesParam = firstParam(resolvedParams.series);
+
+  let activeSection: string | undefined;
+  if (sortParam === "newest") {
+    activeSection = "new-arrival";
+  } else if (
+    mediumParam === "paintings" ||
+    mediumParam === "drawings" ||
+    mediumParam === "photography"
+  ) {
+    activeSection = mediumParam;
+  } else if (seriesParam === "Commissions") {
+    activeSection = "commissions";
+  }
+
   const initialFilters: InitialGalleryFilters = {
-    series: firstParam(resolvedParams.series),
-    medium: firstParam(resolvedParams.medium),
+    series: seriesParam,
+    medium: mediumParam,
     availability: firstParam(resolvedParams.availability),
     maxPrice: maxPriceRaw ? Number(maxPriceRaw) : null,
     minPrice: minPriceRaw ? Number(minPriceRaw) : null,
     featuredOnly: firstParam(resolvedParams.featured) === "true",
+    sort: sortParam,
     q: firstParam(resolvedParams.q),
   };
+
+  const referenceNowMs = getRecentCutoffMs(0);
 
   return (
     <div className="flex min-h-screen flex-col">
       <SiteHeader
         artistName={profile.artistName}
+        activeSection={activeSection}
         seriesList={seriesList.length > 0 ? seriesList : undefined}
         previewImages={previewImages}
       />
@@ -62,6 +86,8 @@ export default async function HomePage({
           profile={profile}
           usingSampleData={usingSampleData}
           initialFilters={initialFilters}
+          isAdmin={auth.authorized}
+          referenceNowMs={referenceNowMs}
         />
       </main>
       <SiteFooter profile={profile} />

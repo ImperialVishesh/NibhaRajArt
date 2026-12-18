@@ -22,6 +22,9 @@ export const metadata: Metadata = {
   },
   description:
     "Original paintings, botanical studies, and oil works by contemporary artist Nibha Raj.",
+  verification: {
+    google: "1xA3zFdETzag2rt5ReWAT16WVbb5Qzr7FgVk5HrTkbI",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

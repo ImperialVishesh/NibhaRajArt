@@ -80,17 +80,17 @@ function OverheadTubeLight({
       className="pointer-events-none absolute left-1/2 top-0 z-10 flex -translate-x-1/2 flex-col items-center"
     >
       {/* Twin vertical suspension rods */}
-      <div className="flex w-24 justify-between sm:w-28">
-        <span className="h-9 w-[1.5px] bg-gradient-to-b from-white/75 to-stone-300/60 sm:h-11" />
-        <span className="h-9 w-[1.5px] bg-gradient-to-b from-white/75 to-stone-300/60 sm:h-11" />
+      <div className="flex w-20 justify-between sm:w-28">
+        <span className="h-7 w-[1.5px] bg-gradient-to-b from-white/75 to-stone-300/60 sm:h-11" />
+        <span className="h-7 w-[1.5px] bg-gradient-to-b from-white/75 to-stone-300/60 sm:h-11" />
       </div>
 
       {/* Linear fixture: unlit brushed metal in room view, glowing white LED when zoomed in */}
       <div
         className={`relative rounded-full transition-all duration-700 ease-out ${
           wide
-            ? "h-[9px] w-[310px] sm:w-[440px]"
-            : "h-[8px] w-[270px] sm:w-[370px]"
+            ? "h-[9px] w-[190px] sm:w-[440px]"
+            : "h-[8px] w-[170px] sm:w-[370px]"
         } ${
           lit
             ? "bg-gradient-to-b from-[#CFCAC4] via-[#F4F1ED] to-[#FFFFFF] shadow-[0_2px_12px_rgba(255,255,255,0.95),0_12px_38px_8px_rgba(255,247,235,0.72),0_30px_85px_24px_rgba(255,243,225,0.4)]"
@@ -107,7 +107,9 @@ function OverheadTubeLight({
       {/* Soft light halo directly underneath the tube when lit */}
       <div
         className={`-mt-1 rounded-full blur-2xl transition-opacity duration-700 ease-out ${
-          wide ? "h-28 w-[440px] sm:w-[600px]" : "h-20 w-[340px] sm:w-[460px]"
+          wide
+            ? "h-24 w-[280px] sm:h-28 sm:w-[600px]"
+            : "h-16 w-[240px] sm:h-20 sm:w-[460px]"
         } ${lit ? "opacity-100" : "opacity-0"}`}
         style={{
           background:
@@ -365,7 +367,7 @@ export function GalleryWallExperience({
 
         {/* Top Floating Exhibition Label */}
         <div
-          className={`relative z-20 mx-auto flex max-w-7xl items-center justify-between px-6 pt-7 text-[11px] font-medium uppercase tracking-[0.22em] text-white/85 transition-opacity duration-500 lg:px-10 ${
+          className={`relative z-20 mx-auto flex max-w-7xl items-center justify-between px-4 pt-14 text-[11px] font-medium uppercase tracking-[0.22em] text-white/90 transition-opacity duration-500 sm:px-6 sm:pt-7 lg:px-10 ${
             isWallHidden ? "opacity-0" : "opacity-100"
           }`}
         >
@@ -576,7 +578,7 @@ export function GalleryWallExperience({
           aria-label={`${zoomedPainting.title} zoomed gallery view`}
         >
           {/* Stage 1: Zoomed Gallery Wall Showcase */}
-          <div className="relative flex min-h-[calc(100vh-80px)] flex-col items-center justify-between overflow-hidden px-6 pb-12 pt-5 sm:px-10">
+          <div className="relative flex min-h-[calc(100vh-80px)] flex-col items-center justify-center overflow-hidden px-6 pb-12 pt-16 sm:px-10 sm:pt-20">
             {/* Crossfading Wall + Igniting Tube Light */}
             <div
               className={`pointer-events-none absolute inset-0 transition-opacity duration-600 ease-out ${
@@ -587,9 +589,9 @@ export function GalleryWallExperience({
               <OverheadTubeLight wide lit={isZoomContentVisible} />
             </div>
 
-            {/* Floating Top Close Control inside gallery wall (below site top bar) */}
+            {/* Floating Top Close Control inside gallery wall (top-right corner) */}
             <div
-              className={`relative z-30 flex w-full items-center justify-end transition-opacity duration-500 ${
+              className={`absolute right-3 top-4 z-30 transition-opacity duration-500 sm:right-10 sm:top-5 ${
                 isZoomContentVisible
                   ? "opacity-100 delay-200"
                   : "pointer-events-none opacity-0"
@@ -598,14 +600,14 @@ export function GalleryWallExperience({
               <button
                 type="button"
                 onClick={closeZoom}
-                className="rounded-full px-5 py-1.5 font-serif text-2xl italic text-white/95 transition-colors hover:bg-white/15 hover:text-white sm:text-3xl"
+                className="rounded-full border border-white/25 bg-black/25 px-3 py-0.5 font-serif text-base italic text-white backdrop-blur-sm transition-colors hover:bg-white/15 hover:text-white sm:border-transparent sm:bg-transparent sm:px-5 sm:py-1.5 sm:text-3xl sm:backdrop-blur-none"
               >
                 Close
               </button>
             </div>
 
             {/* Artwork Header + FLIP Shared-Element Painting Frame */}
-            <div className="relative z-20 mt-4 flex w-full max-w-4xl flex-col items-center text-center">
+            <div className="relative z-20 flex w-full max-w-4xl flex-col items-center text-center">
               <div
                 className={`transition-all duration-700 ease-out ${
                   isZoomContentVisible

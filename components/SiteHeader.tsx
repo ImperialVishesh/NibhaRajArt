@@ -7,20 +7,24 @@ import { useState } from "react";
 
 interface SiteHeaderProps {
   artistName?: string;
+  activeSection?: string;
   seriesList?: string[];
   previewImages?: { title: string; imageUrl: string; slug: string }[];
 }
 
 const SECTION_TABS = [
   { id: "new-arrival", label: "New Arrival", href: "/?sort=newest#catalogue" },
-  { id: "paintings", label: "Paintings", href: "/#catalogue" },
+  { id: "paintings", label: "Paintings", href: "/?medium=paintings#catalogue" },
   { id: "drawings", label: "Drawings", href: "/?medium=drawings#catalogue" },
   { id: "photography", label: "Photography", href: "/?medium=photography#catalogue" },
-  { id: "commissions", label: "Commissions", href: "/inquire", accent: true },
+  { id: "commissions", label: "Commissions", href: "/?series=Commissions#catalogue", accent: true },
   { id: "about", label: "About", href: "/about" },
 ];
 
-export function SiteHeader({ artistName = "Nibha Raj" }: SiteHeaderProps) {
+export function SiteHeader({
+  artistName = "Nibha Raj",
+  activeSection,
+}: SiteHeaderProps) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -49,6 +53,7 @@ export function SiteHeader({ artistName = "Nibha Raj" }: SiteHeaderProps) {
         >
           {SECTION_TABS.map((tab) => {
             const active =
+              activeSection === tab.id ||
               (tab.id === "about" && pathname.startsWith("/about")) ||
               (tab.id === "commissions" && pathname.startsWith("/inquire"));
 
@@ -56,12 +61,14 @@ export function SiteHeader({ artistName = "Nibha Raj" }: SiteHeaderProps) {
               <Link
                 key={tab.id}
                 href={tab.href}
-                className={`text-xs font-medium uppercase tracking-[0.16em] transition-colors ${
-                  tab.accent
-                    ? "text-accent hover:text-accent-dark"
-                    : active
-                      ? "text-foreground underline decoration-accent decoration-2 underline-offset-8"
-                      : "text-muted hover:text-foreground"
+                className={`text-xs uppercase tracking-[0.16em] transition-colors ${
+                  active
+                    ? tab.accent
+                      ? "font-semibold text-accent underline decoration-accent decoration-2 underline-offset-8"
+                      : "font-semibold text-foreground underline decoration-accent decoration-2 underline-offset-8"
+                    : tab.accent
+                      ? "font-medium text-accent/85 hover:text-accent-dark"
+                      : "font-medium text-muted hover:text-foreground"
                 }`}
               >
                 {tab.label}
@@ -90,18 +97,31 @@ export function SiteHeader({ artistName = "Nibha Raj" }: SiteHeaderProps) {
       {mobileOpen && (
         <div className="border-t border-border bg-background px-6 py-5 md:hidden">
           <nav className="flex flex-col gap-4">
-            {SECTION_TABS.map((tab) => (
-              <Link
-                key={tab.id}
-                href={tab.href}
-                onClick={() => setMobileOpen(false)}
-                className={`text-sm font-medium uppercase tracking-[0.16em] ${
-                  tab.accent ? "text-accent" : "text-foreground"
-                }`}
-              >
-                {tab.label}
-              </Link>
-            ))}
+            {SECTION_TABS.map((tab) => {
+              const active =
+                activeSection === tab.id ||
+                (tab.id === "about" && pathname.startsWith("/about")) ||
+                (tab.id === "commissions" && pathname.startsWith("/inquire"));
+
+              return (
+                <Link
+                  key={tab.id}
+                  href={tab.href}
+                  onClick={() => setMobileOpen(false)}
+                  className={`text-sm uppercase tracking-[0.16em] ${
+                    active
+                      ? tab.accent
+                        ? "font-semibold text-accent underline decoration-accent decoration-2 underline-offset-4"
+                        : "font-semibold text-foreground underline decoration-accent decoration-2 underline-offset-4"
+                      : tab.accent
+                        ? "font-medium text-accent/90"
+                        : "font-medium text-foreground"
+                  }`}
+                >
+                  {tab.label}
+                </Link>
+              );
+            })}
             <Link
               href="/studio"
               onClick={() => setMobileOpen(false)}

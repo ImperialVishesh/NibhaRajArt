@@ -172,7 +172,7 @@ export function StudioLoginForm({
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="artist@example.com"
+              placeholder="nibha@example.com"
               className="w-full rounded-xl border border-border bg-surface-elevated py-2.5 pl-10 pr-4 text-sm text-foreground outline-none transition-colors focus:border-accent"
             />
           </div>
