@@ -120,11 +120,10 @@ export function StudioLoginForm({
             setError(null);
             setNotice(null);
           }}
-          className={`flex-1 rounded-full py-2 font-medium transition-colors ${
-            mode === "signin"
+          className={`flex-1 rounded-full py-2 font-medium transition-colors ${mode === "signin"
               ? "bg-foreground text-background"
               : "text-muted hover:text-foreground"
-          }`}
+            }`}
         >
           Sign In
         </button>
@@ -135,11 +134,10 @@ export function StudioLoginForm({
             setError(null);
             setNotice(null);
           }}
-          className={`flex-1 rounded-full py-2 font-medium transition-colors ${
-            mode === "magic"
+          className={`flex-1 rounded-full py-2 font-medium transition-colors ${mode === "magic"
               ? "bg-foreground text-background"
               : "text-muted hover:text-foreground"
-          }`}
+            }`}
         >
           Magic Link
         </button>
@@ -150,11 +148,10 @@ export function StudioLoginForm({
             setError(null);
             setNotice(null);
           }}
-          className={`flex-1 rounded-full py-2 font-medium transition-colors ${
-            mode === "signup"
+          className={`flex-1 rounded-full py-2 font-medium transition-colors ${mode === "signup"
               ? "bg-foreground text-background"
               : "text-muted hover:text-foreground"
-          }`}
+            }`}
         >
           Create Account
         </button>
@@ -172,7 +169,7 @@ export function StudioLoginForm({
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="nibha@example.com"
+              placeholder="artist@example.com"
               className="w-full rounded-xl border border-border bg-surface-elevated py-2.5 pl-10 pr-4 text-sm text-foreground outline-none transition-colors focus:border-accent"
             />
           </div>
