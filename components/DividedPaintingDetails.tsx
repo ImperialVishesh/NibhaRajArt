@@ -156,21 +156,9 @@ export function DividedPaintingDetails({
           </p>
         </RevealBlock>
 
-        {/* Piece 4: Final Lower Detail + Large Editorial Narrative */}
+        {/* Editorial Narrative & Curatorial Note */}
         <RevealBlock className="mt-16">
-          <div className="mx-auto w-full max-w-md overflow-hidden bg-[#E7E1D7] shadow-[0_24px_55px_rgba(26,24,22,0.1)]">
-            <div className="group relative aspect-[16/10] w-full overflow-hidden">
-              <Image
-                src={painting.imageUrl}
-                alt={`${painting.title} — macro pigment fragment`}
-                fill
-                sizes="(max-width: 640px) 90vw, 440px"
-                className="object-cover object-[50%_92%] scale-[1.85] transition-transform duration-1000 ease-out group-hover:scale-[2.02]"
-              />
-            </div>
-          </div>
-
-          <div className="mt-14 grid gap-8 border-t border-border/70 pt-10 lg:grid-cols-12 lg:items-start">
+          <div className="grid gap-8 border-t border-border/70 pt-10 lg:grid-cols-12 lg:items-start">
             <div className="space-y-3 lg:col-span-4">
               <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-muted">
                 Curatorial Note
