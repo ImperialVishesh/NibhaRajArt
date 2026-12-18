@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ShieldCheck, Truck } from "lucide-react";
+import { ShieldCheck, Truck } from "lucide-react";
+import { BackToGalleryButton } from "@/components/BackToGalleryButton";
 import { DividedPaintingDetails } from "@/components/DividedPaintingDetails";
 import { InquiryForm } from "@/components/InquiryForm";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -63,13 +64,7 @@ export default async function PaintingDetailPage({
     <div className="flex min-h-screen flex-col">
       <SiteHeader artistName={profile.artistName} />
       <main className="mx-auto w-full max-w-7xl flex-1 px-6 pb-24 pt-10 lg:px-10">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.18em] text-muted transition-colors hover:text-foreground"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          Back to Gallery
-        </Link>
+        <BackToGalleryButton />
 
         <div className="mt-8 grid items-start gap-12 lg:grid-cols-12">
           {/* Framed Artwork */}
