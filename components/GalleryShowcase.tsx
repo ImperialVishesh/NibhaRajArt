@@ -27,6 +27,7 @@ export interface InitialGalleryFilters {
   maxPrice?: number | null;
   minPrice?: number | null;
   featuredOnly?: boolean;
+  sort?: string;
   q?: string;
 }
 
@@ -35,13 +36,19 @@ interface GalleryShowcaseProps {
   profile: ArtistProfile;
   usingSampleData: boolean;
   initialFilters?: InitialGalleryFilters;
+  isAdmin?: boolean;
+  referenceNowMs?: number;
 }
+
+const THREE_DAYS_MS = 3 * 24 * 60 * 60 * 1000;
 
 export function GalleryShowcase({
   paintings,
   profile,
   usingSampleData,
   initialFilters,
+  isAdmin = false,
+  referenceNowMs = 0,
 }: GalleryShowcaseProps) {
   const filterKey = JSON.stringify(initialFilters ?? {});
 
@@ -65,6 +72,8 @@ export function GalleryShowcase({
         profile={profile}
         usingSampleData={usingSampleData}
         initialFilters={initialFilters}
+        isAdmin={isAdmin}
+        referenceNowMs={referenceNowMs}
       />
     </div>
   );
@@ -75,6 +84,8 @@ function GalleryCatalogueSection({
   profile,
   usingSampleData,
   initialFilters,
+  isAdmin = false,
+  referenceNowMs = 0,
 }: GalleryShowcaseProps) {
   const [selectedSeries, setSelectedSeries] = useState<string>(
     initialFilters?.series || "All"
@@ -85,14 +96,21 @@ function GalleryCatalogueSection({
   const [mediumParam, setMediumParam] = useState<string>(
     initialFilters?.medium?.toLowerCase() || ""
   );
+  const [newestOnly, setNewestOnly] = useState<boolean>(
+    initialFilters?.sort === "newest"
+  );
   const [searchQuery, setSearchQuery] = useState(initialFilters?.q || "");
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
-  const seriesList = useMemo(() => {
-    const unique = Array.from(
-      new Set(paintings.map((p) => p.series).filter(Boolean))
-    );
-    return ["All", ...unique];
+  const qualifyingSeries = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const p of paintings) {
+      if (!p.series || p.series === "Commissions") continue;
+      counts.set(p.series, (counts.get(p.series) ?? 0) + 1);
+    }
+    return Array.from(counts.entries())
+      .filter(([, count]) => count > 2)
+      .map(([name]) => name);
   }, [paintings]);
 
   const featuredPainting = useMemo(() => {
@@ -101,7 +119,16 @@ function GalleryCatalogueSection({
 
   const filteredPaintings = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return paintings.filter((painting) => {
+    const filtered = paintings.filter((painting) => {
+      if (newestOnly && referenceNowMs > 0) {
+        const createdMs = new Date(painting.createdAt).getTime();
+        if (
+          Number.isNaN(createdMs) ||
+          referenceNowMs - createdMs > THREE_DAYS_MS
+        ) {
+          return false;
+        }
+      }
       if (selectedSeries !== "All" && painting.series !== selectedSeries) {
         return false;
       }
@@ -110,6 +137,20 @@ function GalleryCatalogueSection({
         painting.availability !== "available"
       ) {
         return false;
+      }
+      if (mediumParam === "paintings") {
+        const m = painting.medium.toLowerCase();
+        const matchesPainting =
+          m.includes("oil") ||
+          m.includes("acrylic") ||
+          m.includes("watercolor") ||
+          m.includes("gouache") ||
+          m.includes("mixed media") ||
+          m.includes("canvas") ||
+          m.includes("linen");
+        if (!matchesPainting) {
+          return false;
+        }
       }
       if (mediumParam === "photography") {
         const m = painting.medium.toLowerCase();
@@ -148,7 +189,23 @@ function GalleryCatalogueSection({
       }
       return true;
     });
-  }, [paintings, selectedSeries, availabilityFilter, mediumParam, searchQuery]);
+
+    if (newestOnly) {
+      return [...filtered].sort(
+        (a, b) =>
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      );
+    }
+    return filtered;
+  }, [
+    paintings,
+    newestOnly,
+    referenceNowMs,
+    selectedSeries,
+    availabilityFilter,
+    mediumParam,
+    searchQuery,
+  ]);
 
   const activeLightbox =
     lightboxIndex !== null ? filteredPaintings[lightboxIndex] ?? null : null;
@@ -168,6 +225,21 @@ function GalleryCatalogueSection({
       return (prev + 1) % filteredPaintings.length;
     });
   }, [filteredPaintings.length]);
+
+  useEffect(() => {
+    const hasFilterParam = Boolean(
+      initialFilters?.sort ||
+        initialFilters?.series ||
+        initialFilters?.medium ||
+        initialFilters?.availability ||
+        initialFilters?.featuredOnly ||
+        initialFilters?.q
+    );
+    if (!hasFilterParam) return;
+    document
+      .getElementById("catalogue")
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [initialFilters]);
 
   useEffect(() => {
     if (lightboxIndex === null) return;
@@ -297,8 +369,54 @@ function GalleryCatalogueSection({
         <section id="catalogue" className="scroll-mt-24 pt-12">
           <div className="flex flex-col gap-5 border-b border-border pb-6 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex flex-wrap items-center gap-2">
-              {seriesList.map((series) => {
-                const active = selectedSeries === series;
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedSeries("All");
+                  setMediumParam("");
+                  setNewestOnly(false);
+                }}
+                className={`rounded-full px-4 py-1.5 text-xs font-medium tracking-[0.12em] uppercase transition-colors ${
+                  !newestOnly && !mediumParam && selectedSeries === "All"
+                    ? "bg-foreground text-background"
+                    : "border border-border bg-surface/50 text-muted hover:border-foreground hover:text-foreground"
+                }`}
+              >
+                All
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setNewestOnly(true);
+                  setSelectedSeries("All");
+                  setMediumParam("");
+                }}
+                className={`rounded-full px-4 py-1.5 text-xs font-medium tracking-[0.12em] uppercase transition-colors ${
+                  newestOnly
+                    ? "bg-foreground text-background"
+                    : "border border-border bg-surface/50 text-muted hover:border-foreground hover:text-foreground"
+                }`}
+              >
+                New Arrivals
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedSeries("Commissions");
+                  setMediumParam("");
+                  setNewestOnly(false);
+                }}
+                className={`rounded-full px-4 py-1.5 text-xs font-medium tracking-[0.12em] uppercase transition-colors ${
+                  !newestOnly && !mediumParam && selectedSeries === "Commissions"
+                    ? "bg-foreground text-background"
+                    : "border border-border bg-surface/50 text-muted hover:border-foreground hover:text-foreground"
+                }`}
+              >
+                Commissions
+              </button>
+              {qualifyingSeries.map((series) => {
+                const active =
+                  !newestOnly && !mediumParam && selectedSeries === series;
                 return (
                   <button
                     key={series}
@@ -306,6 +424,7 @@ function GalleryCatalogueSection({
                     onClick={() => {
                       setSelectedSeries(series);
                       setMediumParam("");
+                      setNewestOnly(false);
                     }}
                     className={`rounded-full px-4 py-1.5 text-xs font-medium tracking-[0.12em] uppercase transition-colors ${
                       active
@@ -362,36 +481,45 @@ function GalleryCatalogueSection({
           {filteredPaintings.length === 0 ? (
             <div className="my-16 rounded-2xl border border-dashed border-border bg-surface/40 px-6 py-16 text-center">
               <p className="font-serif text-2xl text-foreground">
-                No paintings match your current filter
+                No art match your current filter
               </p>
-              <p className="mt-2 text-sm text-muted">
-                {paintings.length === 0
-                  ? "Post your first painting from the Artist Studio to open the gallery."
-                  : "Try clearing your search or selecting another series."}
-              </p>
-              <div className="mt-6 flex justify-center gap-3">
-                {paintings.length > 0 ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedSeries("All");
-                      setAvailabilityFilter("all");
-                      setMediumParam("");
-                      setSearchQuery("");
-                    }}
-                    className="rounded-full border border-foreground px-5 py-2 text-xs font-medium uppercase tracking-[0.16em]"
-                  >
-                    Reset Filters
-                  </button>
-                ) : (
-                  <Link
-                    href="/studio"
-                    className="rounded-full bg-foreground px-5 py-2.5 text-xs font-medium uppercase tracking-[0.16em] text-background"
-                  >
-                    Post First Painting
-                  </Link>
-                )}
-              </div>
+              {paintings.length > 0 ? (
+                <>
+                  <p className="mt-2 text-sm text-muted">
+                    Try clearing your search or selecting another series.
+                  </p>
+                  <div className="mt-6 flex justify-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedSeries("All");
+                        setAvailabilityFilter("all");
+                        setMediumParam("");
+                        setNewestOnly(false);
+                        setSearchQuery("");
+                      }}
+                      className="rounded-full border border-foreground px-5 py-2 text-xs font-medium uppercase tracking-[0.16em]"
+                    >
+                      Reset Filters
+                    </button>
+                  </div>
+                </>
+              ) : isAdmin ? (
+                <>
+                  <p className="mt-2 text-sm text-muted">
+                    Post your first painting from the Artist Studio to open the
+                    gallery.
+                  </p>
+                  <div className="mt-6 flex justify-center gap-3">
+                    <Link
+                      href="/studio?action=new"
+                      className="rounded-full bg-foreground px-5 py-2.5 text-xs font-medium uppercase tracking-[0.16em] text-background"
+                    >
+                      Post First Painting
+                    </Link>
+                  </div>
+                </>
+              ) : null}
             </div>
           ) : (
             <div className="mt-10 columns-1 gap-8 sm:columns-2 lg:columns-3">

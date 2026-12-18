@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useState, type ChangeEvent, type DragEvent, type FormEvent } from "react";
-import { ImagePlus, Loader2, UploadCloud, X } from "lucide-react";
+import { ChevronDown, ImagePlus, Loader2, UploadCloud, X } from "lucide-react";
 import type { AvailabilityStatus, Painting } from "@/lib/types";
 
 interface PaintingFormModalProps {
@@ -12,6 +12,55 @@ interface PaintingFormModalProps {
   onClose: () => void;
   onSaved: (painting: Painting, mode: "create" | "edit") => void;
 }
+
+const MEDIUM_GROUPS = [
+  {
+    label: "Paintings",
+    options: [
+      "Oil on Canvas",
+      "Oil on Linen",
+      "Acrylic on Canvas",
+      "Acrylic on Paper",
+      "Watercolor on Paper",
+      "Gouache on Paper",
+      "Mixed Media on Canvas",
+      "Mixed Media on Paper",
+    ],
+  },
+  {
+    label: "Drawings",
+    options: [
+      "Graphite on Paper",
+      "Ink on Paper",
+      "Graphite & Ink on Paper",
+      "Charcoal on Paper",
+      "Colored Pencil on Paper",
+      "Ballpoint Pen on Paper",
+      "Pastel on Paper",
+    ],
+  },
+  {
+    label: "Digital & Other",
+    options: ["Digital Illustration", "Other"],
+  },
+] as const;
+
+const ALL_MEDIUM_OPTIONS: string[] = MEDIUM_GROUPS.flatMap((g) => [
+  ...g.options,
+]);
+
+const SERIES_OPTIONS = [
+  "Standalone",
+  "Canvas Works",
+  "Sketchbook",
+  "Quick Sketches",
+  "Notebook Pages",
+  "Miniatures",
+  "Large Scale",
+  "Commissions",
+  "Erotica",
+  "Archive",
+] as const;
 
 function measureImageDimensions(
   file: File
@@ -48,9 +97,19 @@ export function PaintingFormModal({
     String(painting?.year ?? new Date().getFullYear())
   );
   const [medium, setMedium] = useState(
-    painting?.medium ?? "Oil on Linen"
+    painting?.medium ?? "Oil on Canvas"
   );
   const [series, setSeries] = useState(painting?.series ?? "Standalone");
+  const seriesOptions = Array.from(
+    new Set([
+      ...SERIES_OPTIONS,
+      ...existingSeries,
+      ...(painting?.series ? [painting.series] : []),
+    ])
+  );
+  const hasCustomMedium =
+    Boolean(painting?.medium) &&
+    !ALL_MEDIUM_OPTIONS.includes(painting!.medium);
   const [width, setWidth] = useState(
     String(painting?.dimensions.width ?? 24)
   );
@@ -67,7 +126,7 @@ export function PaintingFormModal({
   );
   const [currency, setCurrency] = useState(painting?.currency ?? "USD");
   const [availability, setAvailability] = useState<AvailabilityStatus>(
-    painting?.availability ?? "available"
+    painting?.availability ?? "not_for_sale"
   );
   const [description, setDescription] = useState(painting?.description ?? "");
   const [featured, setFeatured] = useState(painting?.featured ?? false);
@@ -361,33 +420,50 @@ export function PaintingFormModal({
                 <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.14em] text-muted">
                   Medium *
                 </label>
-                <input
-                  type="text"
-                  required
-                  value={medium}
-                  onChange={(e) => setMedium(e.target.value)}
-                  placeholder="Oil & Earth Pigment on Linen"
-                  className="w-full rounded-xl border border-border bg-surface-elevated px-4 py-2.5 text-sm outline-none focus:border-accent"
-                />
+                <div className="relative">
+                  <select
+                    required
+                    value={medium}
+                    onChange={(e) => setMedium(e.target.value)}
+                    className="w-full appearance-none rounded-xl border border-border bg-surface-elevated py-2.5 pl-3.5 pr-10 text-sm outline-none focus:border-accent"
+                  >
+                    {hasCustomMedium && (
+                      <option value={painting!.medium}>
+                        {painting!.medium}
+                      </option>
+                    )}
+                    {MEDIUM_GROUPS.map((group) => (
+                      <optgroup key={group.label} label={group.label}>
+                        {group.options.map((opt) => (
+                          <option key={opt} value={opt}>
+                            {opt}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </select>
+                  <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+                </div>
               </div>
 
               <div>
                 <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.14em] text-muted">
                   Series / Collection
                 </label>
-                <input
-                  type="text"
-                  list="series-suggestions"
-                  value={series}
-                  onChange={(e) => setSeries(e.target.value)}
-                  placeholder="Monsoon Studies"
-                  className="w-full rounded-xl border border-border bg-surface-elevated px-4 py-2.5 text-sm outline-none focus:border-accent"
-                />
-                <datalist id="series-suggestions">
-                  {existingSeries.map((item) => (
-                    <option key={item} value={item} />
-                  ))}
-                </datalist>
+                <div className="relative">
+                  <select
+                    value={series}
+                    onChange={(e) => setSeries(e.target.value)}
+                    className="w-full appearance-none rounded-xl border border-border bg-surface-elevated py-2.5 pl-3.5 pr-10 text-sm outline-none focus:border-accent"
+                  >
+                    {seriesOptions.map((item) => (
+                      <option key={item} value={item}>
+                        {item}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+                </div>
               </div>
             </div>
 
@@ -424,19 +500,22 @@ export function PaintingFormModal({
                 <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.14em] text-muted">
                   Unit
                 </label>
-                <select
-                  value={unit}
-                  onChange={(e) => setUnit(e.target.value as "in" | "cm")}
-                  className="w-full rounded-xl border border-border bg-surface-elevated px-3 py-2.5 text-sm outline-none focus:border-accent"
-                >
-                  <option value="in">inches (in)</option>
-                  <option value="cm">centimeters (cm)</option>
-                </select>
+                <div className="relative">
+                  <select
+                    value={unit}
+                    onChange={(e) => setUnit(e.target.value as "in" | "cm")}
+                    className="w-full appearance-none rounded-xl border border-border bg-surface-elevated py-2.5 pl-3.5 pr-10 text-sm outline-none focus:border-accent"
+                  >
+                    <option value="in">inches (in)</option>
+                    <option value="cm">centimeters (cm)</option>
+                  </select>
+                  <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+                </div>
               </div>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-3">
-              <div>
+            <div className="grid gap-3 sm:grid-cols-12">
+              <div className="sm:col-span-4">
                 <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.14em] text-muted">
                   Price (Optional)
                 </label>
@@ -449,37 +528,43 @@ export function PaintingFormModal({
                   className="w-full rounded-xl border border-border bg-surface-elevated px-3.5 py-2.5 text-sm outline-none focus:border-accent"
                 />
               </div>
-              <div>
+              <div className="sm:col-span-3">
                 <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.14em] text-muted">
                   Currency
                 </label>
-                <select
-                  value={currency}
-                  onChange={(e) => setCurrency(e.target.value)}
-                  className="w-full rounded-xl border border-border bg-surface-elevated px-3 py-2.5 text-sm outline-none focus:border-accent"
-                >
-                  <option value="USD">USD ($)</option>
-                  <option value="INR">INR (₹)</option>
-                  <option value="EUR">EUR (€)</option>
-                  <option value="GBP">GBP (£)</option>
-                </select>
+                <div className="relative">
+                  <select
+                    value={currency}
+                    onChange={(e) => setCurrency(e.target.value)}
+                    className="w-full appearance-none rounded-xl border border-border bg-surface-elevated py-2.5 pl-3 pr-9 text-sm outline-none focus:border-accent"
+                  >
+                    <option value="USD">USD ($)</option>
+                    <option value="INR">INR (₹)</option>
+                    <option value="EUR">EUR (€)</option>
+                    <option value="GBP">GBP (£)</option>
+                  </select>
+                  <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+                </div>
               </div>
-              <div>
+              <div className="sm:col-span-5">
                 <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.14em] text-muted">
                   Availability
                 </label>
-                <select
-                  value={availability}
-                  onChange={(e) =>
-                    setAvailability(e.target.value as AvailabilityStatus)
-                  }
-                  className="w-full rounded-xl border border-border bg-surface-elevated px-3 py-2.5 text-sm outline-none focus:border-accent"
-                >
-                  <option value="available">Available</option>
-                  <option value="reserved">Reserved</option>
-                  <option value="sold">Sold</option>
-                  <option value="not_for_sale">Private Collection</option>
-                </select>
+                <div className="relative">
+                  <select
+                    value={availability}
+                    onChange={(e) =>
+                      setAvailability(e.target.value as AvailabilityStatus)
+                    }
+                    className="w-full appearance-none rounded-xl border border-border bg-surface-elevated py-2.5 pl-3.5 pr-10 text-sm outline-none focus:border-accent"
+                  >
+                    <option value="not_for_sale">Private Collection</option>
+                    <option value="available">Available</option>
+                    <option value="reserved">Reserved</option>
+                    <option value="sold">Sold</option>
+                  </select>
+                  <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+                </div>
               </div>
             </div>
 

@@ -1,6 +1,14 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  allowedDevOrigins: [
+    "10.10.1.9",
+    "10.*.*.*",
+    "192.168.*.*",
+    "*.local",
+    "*.loca.lt",
+    "*.trycloudflare.com",
+  ],
   images: {
     remotePatterns: [
       {

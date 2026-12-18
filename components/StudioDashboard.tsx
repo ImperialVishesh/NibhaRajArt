@@ -41,6 +41,7 @@ interface StudioDashboardProps {
   backendStatus: BackendStatus;
   userEmail: string;
   usingSampleData: boolean;
+  initialOpenNew?: boolean;
 }
 
 export function StudioDashboard({
@@ -50,6 +51,7 @@ export function StudioDashboard({
   backendStatus,
   userEmail,
   usingSampleData,
+  initialOpenNew = false,
 }: StudioDashboardProps) {
   const router = useRouter();
   const [paintings, setPaintings] = useState<Painting[]>(initialPaintings);
@@ -60,7 +62,7 @@ export function StudioDashboard({
   const [activeTab, setActiveTab] = useState<
     "paintings" | "inquiries" | "profile"
   >("paintings");
-  const [modalOpen, setModalOpen] = useState(false);
+  const [modalOpen, setModalOpen] = useState(initialOpenNew);
   const [editingPainting, setEditingPainting] = useState<Painting | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);

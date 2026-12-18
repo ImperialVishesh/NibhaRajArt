@@ -10,8 +10,15 @@ import { getArtistProfile } from "@/lib/profile";
 
 export const dynamic = "force-dynamic";
 
-export default async function StudioPage() {
-  const backendStatus = getBackendStatus();
+export default async function StudioPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ action?: string }>;
+}) {
+  const [resolvedParams, backendStatus] = await Promise.all([
+    searchParams,
+    Promise.resolve(getBackendStatus()),
+  ]);
 
   if (!backendStatus.supabaseConfigured) {
     return (
@@ -106,6 +113,7 @@ export default async function StudioPage() {
       backendStatus={backendStatus}
       userEmail={auth.user.email ?? "Artist"}
       usingSampleData={usingSampleData}
+      initialOpenNew={resolvedParams.action === "new"}
     />
   );
 }

@@ -1,5 +1,9 @@
 import type { AvailabilityStatus, PaintingDimensions } from "./types";
 
+export function getRecentCutoffMs(days = 3): number {
+  return Date.now() - days * 24 * 60 * 60 * 1000;
+}
+
 export function formatDimensions(dimensions: PaintingDimensions): string {
   return `${dimensions.width} × ${dimensions.height} ${dimensions.unit}`;
 }
