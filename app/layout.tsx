@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Cormorant_Garamond, Plus_Jakarta_Sans } from "next/font/google";
+import { ImageProtection } from "@/components/ImageProtection";
+import { VisitorTracker } from "@/components/VisitorTracker";
 import { getSiteUrl } from "@/lib/env";
 import "./globals.css";
 
@@ -79,6 +81,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${cormorant.variable} ${plusJakarta.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-background text-foreground">
+        <ImageProtection />
+        <VisitorTracker />
         {children}
       </body>
     </html>

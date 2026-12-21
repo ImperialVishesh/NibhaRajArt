@@ -10,6 +10,7 @@ const nextConfig: NextConfig = {
     "*.trycloudflare.com",
   ],
   images: {
+    unoptimized: true,
     remotePatterns: [
       {
         protocol: "https",
