@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Cormorant_Garamond, Plus_Jakarta_Sans } from "next/font/google";
+import { getSiteUrl } from "@/lib/env";
 import "./globals.css";
 
 const cormorant = Cormorant_Garamond({
@@ -15,13 +16,57 @@ const plusJakarta = Plus_Jakarta_Sans({
   weight: ["400", "500", "600", "700"],
 });
 
+const siteUrl = getSiteUrl();
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: {
     default: "Nibha Raj — Fine Art Portfolio",
     template: "%s | Nibha Raj",
   },
   description:
-    "Original paintings, botanical studies, and oil works by contemporary artist Nibha Raj.",
+    "Original paintings, drawings, photography, and botanical studies by contemporary artist Nibha Raj.",
+  keywords: [
+    "Nibha Raj",
+    "Nibha Raj Art",
+    "Fine Art Portfolio",
+    "Original Paintings",
+    "Drawings",
+    "Contemporary Artist India",
+    "Patna Artist",
+    "Art Commissions",
+  ],
+  authors: [{ name: "Nibha Raj" }],
+  creator: "Nibha Raj",
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    type: "website",
+    locale: "en_US",
+    url: siteUrl,
+    siteName: "Nibha Raj — Fine Art Studio",
+    title: "Nibha Raj — Fine Art Portfolio",
+    description:
+      "Original paintings, drawings, photography, and botanical studies by contemporary artist Nibha Raj.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Nibha Raj — Fine Art Portfolio",
+    description:
+      "Original paintings, drawings, photography, and botanical studies by contemporary artist Nibha Raj.",
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
   verification: {
     google: "1xA3zFdETzag2rt5ReWAT16WVbb5Qzr7FgVk5HrTkbI",
   },
