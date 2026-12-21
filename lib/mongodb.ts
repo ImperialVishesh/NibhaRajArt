@@ -14,6 +14,19 @@ async function ensureIndexes(db: Db): Promise<void> {
       .createIndex({ published: 1, featured: -1, sortOrder: 1, createdAt: -1 }),
     db.collection("paintings").createIndex({ series: 1 }),
     db.collection("inquiries").createIndex({ createdAt: -1 }),
+    db.collection("visitors").createIndex({ visitorId: 1 }, { unique: true }),
+    db.collection("visitors").createIndex({ firstSeenAt: -1 }),
+    db.collection("artwork_views").createIndex({ category: 1, viewedAt: -1 }),
+    db.collection("artwork_views").createIndex(
+      { sessionId: 1, paintingId: 1 },
+      {
+        unique: true,
+        partialFilterExpression: { sessionId: { $type: "string" } },
+      }
+    ),
+    db
+      .collection("artwork_likes")
+      .createIndex({ visitorId: 1, paintingId: 1 }, { unique: true }),
   ]);
 }
 

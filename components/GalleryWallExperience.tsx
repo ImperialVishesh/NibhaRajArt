@@ -318,12 +318,25 @@ export function GalleryWallExperience({
       }
     }
 
+    function onHeaderLinkClick(e: MouseEvent) {
+      if (!(e.target instanceof Element)) return;
+      if (!e.target.closest("a")) return;
+
+      clearScheduled();
+      document.body.style.overflow = previousOverflow;
+      setZoomedPainting(null);
+      setZoomPhase("idle");
+    }
+
+    const header = document.getElementById("site-header");
+    header?.addEventListener("click", onHeaderLinkClick, true);
     window.addEventListener("keydown", onKeyDown);
     return () => {
+      header?.removeEventListener("click", onHeaderLinkClick, true);
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [zoomedPainting, closeZoom]);
+  }, [zoomedPainting, closeZoom, clearScheduled]);
 
   const goPrev = useCallback(() => {
     if (paintings.length === 0 || zoomedPainting) return;

@@ -13,12 +13,21 @@ import {
   Inbox,
   Loader2,
   LogOut,
+  MessageSquareText,
+  Palette,
   Pencil,
+  PenTool,
   Plus,
   Star,
   Trash2,
   UserCheck,
+  UserPlus,
 } from "lucide-react";
+import {
+  isDrawingArtwork,
+  isPaintingArtwork,
+  isPhotographyArtwork,
+} from "@/lib/categories";
 import {
   AVAILABILITY_META,
   formatDimensions,
@@ -33,6 +42,12 @@ import type {
   InquiryStatus,
   Painting,
 } from "@/lib/types";
+import type {
+  DailyCategoryViewPoint,
+  MonthlyVisitorPoint,
+} from "@/lib/visitors";
+import { AdminCharts } from "./AdminCharts";
+import { AdminStatsCard } from "./AdminStatsCard";
 import { PaintingFormModal } from "./PaintingFormModal";
 
 interface StudioDashboardProps {
@@ -42,6 +57,9 @@ interface StudioDashboardProps {
   backendStatus: BackendStatus;
   userEmail: string;
   usingSampleData: boolean;
+  newVisitors7d: number;
+  monthlyVisitors: MonthlyVisitorPoint[];
+  categoryViews: DailyCategoryViewPoint[];
   initialOpenNew?: boolean;
 }
 
@@ -52,6 +70,9 @@ export function StudioDashboard({
   backendStatus,
   userEmail,
   usingSampleData,
+  newVisitors7d,
+  monthlyVisitors,
+  categoryViews,
   initialOpenNew = false,
 }: StudioDashboardProps) {
   const router = useRouter();
@@ -93,21 +114,15 @@ export function StudioDashboard({
     return Array.from(new Set(paintings.map((p) => p.series).filter(Boolean)));
   }, [paintings]);
 
-  const unreadInquiries = useMemo(
-    () => inquiries.filter((inq) => inq.status === "unread").length,
-    [inquiries]
-  );
-
   const stats = useMemo(() => {
     return {
-      total: paintings.length,
-      available: paintings.filter((p) => p.availability === "available").length,
-      soldOrReserved: paintings.filter(
-        (p) => p.availability === "sold" || p.availability === "reserved"
-      ).length,
-      unreadInquiries,
+      newVisitors7d,
+      paintingsCount: paintings.filter((p) => isPaintingArtwork(p)).length,
+      drawingsCount: paintings.filter((p) => isDrawingArtwork(p)).length,
+      photographyCount: paintings.filter((p) => isPhotographyArtwork(p)).length,
+      feedbacksCount: inquiries.length,
     };
-  }, [paintings, unreadInquiries]);
+  }, [paintings, inquiries.length, newVisitors7d]);
 
   function notify(message: string) {
     setToast(message);
@@ -375,40 +390,58 @@ export function StudioDashboard({
           </div>
         </section>
 
-        {/* Stats */}
-        <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <div className="rounded-2xl border border-border bg-surface-elevated p-5">
-            <p className="text-xs uppercase tracking-[0.14em] text-muted">
-              Total Paintings
-            </p>
-            <p className="mt-2 font-serif text-4xl font-medium text-foreground">
-              {stats.total}
-            </p>
+        {/* Admin Overview Stats (Mellow-Tools inspired subset) */}
+        <section className="space-y-4">
+          <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-muted">
+            Admin Overview
+          </h2>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            <AdminStatsCard
+              label="New Visitors (7D)"
+              value={stats.newVisitors7d}
+              icon={<UserPlus className="h-5 w-5" />}
+              accentClass="text-emerald-600"
+              glowClass="bg-emerald-500"
+              hoverBorderClass="hover:border-emerald-400"
+            />
+            <AdminStatsCard
+              label="Paintings"
+              value={stats.paintingsCount}
+              icon={<Palette className="h-5 w-5" />}
+              accentClass="text-amber-600"
+              glowClass="bg-amber-500"
+              hoverBorderClass="hover:border-amber-400"
+            />
+            <AdminStatsCard
+              label="Drawings"
+              value={stats.drawingsCount}
+              icon={<PenTool className="h-5 w-5" />}
+              accentClass="text-sky-600"
+              glowClass="bg-sky-500"
+              hoverBorderClass="hover:border-sky-400"
+            />
+            <AdminStatsCard
+              label="Photography"
+              value={stats.photographyCount}
+              icon={<Camera className="h-5 w-5" />}
+              accentClass="text-violet-600"
+              glowClass="bg-violet-500"
+              hoverBorderClass="hover:border-violet-400"
+            />
+            <AdminStatsCard
+              label="Feedbacks"
+              value={stats.feedbacksCount}
+              icon={<MessageSquareText className="h-5 w-5" />}
+              accentClass="text-accent"
+              glowClass="bg-accent"
+              hoverBorderClass="hover:border-accent"
+            />
           </div>
-          <div className="rounded-2xl border border-border bg-surface-elevated p-5">
-            <p className="text-xs uppercase tracking-[0.14em] text-muted">
-              Available Works
-            </p>
-            <p className="mt-2 font-serif text-4xl font-medium text-emerald-800">
-              {stats.available}
-            </p>
-          </div>
-          <div className="rounded-2xl border border-border bg-surface-elevated p-5">
-            <p className="text-xs uppercase tracking-[0.14em] text-muted">
-              Sold / Reserved
-            </p>
-            <p className="mt-2 font-serif text-4xl font-medium text-foreground">
-              {stats.soldOrReserved}
-            </p>
-          </div>
-          <div className="rounded-2xl border border-border bg-surface-elevated p-5">
-            <p className="text-xs uppercase tracking-[0.14em] text-muted">
-              Unread Inquiries
-            </p>
-            <p className="mt-2 font-serif text-4xl font-medium text-accent">
-              {stats.unreadInquiries}
-            </p>
-          </div>
+
+          <AdminCharts
+            monthlyVisitors={monthlyVisitors}
+            categoryViews={categoryViews}
+          />
         </section>
 
         {/* Tabs */}
@@ -432,7 +465,7 @@ export function StudioDashboard({
               }`}
           >
             <Inbox className="h-3.5 w-3.5" />
-            Collector Inquiries ({inquiries.length})
+            Feedbacks ({inquiries.length})
           </button>
           <button
             type="button"
@@ -617,13 +650,16 @@ export function StudioDashboard({
           </section>
         )}
 
-        {/* Inquiries Tab */}
+        {/* Feedbacks Tab (Mellow-Tools FeedbackViewer grid layout) */}
         {activeTab === "inquiries" && (
           <section className="space-y-4">
+            <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-muted">
+              User Feedbacks &amp; Inquiries
+            </h2>
             {inquiries.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-border bg-surface/40 p-12 text-center">
                 <p className="font-serif text-2xl text-foreground">
-                  No collector inquiries yet
+                  No feedbacks received yet.
                 </p>
                 <p className="mt-2 text-sm text-muted">
                   Messages submitted from your artwork pages and Inquire page
@@ -631,60 +667,71 @@ export function StudioDashboard({
                 </p>
               </div>
             ) : (
-              <div className="space-y-4">
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
                 {inquiries.map((inq) => (
                   <div
                     key={inq.id}
-                    className="rounded-2xl border border-border bg-surface-elevated p-6"
+                    className="flex flex-col justify-between rounded-2xl border border-border bg-surface-elevated p-5 shadow-xs transition-all duration-200 hover:shadow-md"
                   >
-                    <div className="flex flex-wrap items-start justify-between gap-4">
-                      <div className="space-y-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="font-serif text-2xl font-medium text-foreground">
-                            {inq.subject}
-                          </h3>
-                          <span className="rounded-full border border-border bg-surface px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.14em] text-muted">
-                            {inq.status}
-                          </span>
+                    <div>
+                      <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="font-semibold text-foreground">
+                            {inq.name || "Unknown User"}
+                          </p>
+                          <p className="text-xs text-muted">
+                            {inq.email || "No Email"}
+                          </p>
                         </div>
-                        <p className="text-xs text-muted">
-                          From <strong>{inq.name}</strong> ({inq.email}) &middot;{" "}
+                        <span className="rounded-full bg-sky-50 px-2.5 py-0.5 text-[11px] font-medium text-sky-700">
                           {new Date(inq.createdAt).toLocaleDateString()}
-                          {inq.paintingTitle && (
-                            <> &middot; Artwork: {inq.paintingTitle}</>
-                          )}
-                        </p>
+                        </span>
                       </div>
 
-                      <div className="flex items-center gap-2">
-                        <select
-                          value={inq.status}
-                          disabled={busyId === inq.id}
-                          onChange={(e) =>
-                            void handleInquiryStatus(
-                              inq.id,
-                              e.target.value as InquiryStatus
-                            )
-                          }
-                          className="rounded-full border border-border bg-background px-3 py-1.5 text-xs outline-none"
-                        >
-                          <option value="unread">Unread</option>
-                          <option value="read">Read</option>
-                          <option value="replied">Replied</option>
-                          <option value="archived">Archived</option>
-                        </select>
-                        <a
-                          href={`mailto:${inq.email}?subject=${encodeURIComponent(`Re: ${inq.subject}`)}`}
-                          className="rounded-full bg-foreground px-4 py-1.5 text-xs font-medium text-background transition-colors hover:bg-accent"
-                        >
-                          Reply
-                        </a>
+                      <div className="mb-2 flex flex-wrap items-center gap-2">
+                        <p className="font-serif text-xl font-medium text-foreground">
+                          {inq.subject}
+                        </p>
+                        <span className="rounded-full border border-border bg-surface px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.14em] text-muted">
+                          {inq.status}
+                        </span>
                       </div>
+
+                      {inq.paintingTitle && (
+                        <p className="mb-2 text-xs text-muted">
+                          Artwork: {inq.paintingTitle}
+                        </p>
+                      )}
+
+                      <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/85">
+                        {inq.message}
+                      </p>
                     </div>
 
-                    <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-foreground/85">
-                      {inq.message}
-                    </p>
+                    <div className="mt-5 flex items-center justify-end gap-2 border-t border-border/70 pt-3">
+                      <select
+                        value={inq.status}
+                        disabled={busyId === inq.id}
+                        onChange={(e) =>
+                          void handleInquiryStatus(
+                            inq.id,
+                            e.target.value as InquiryStatus
+                          )
+                        }
+                        className="rounded-full border border-border bg-background px-3 py-1.5 text-xs outline-none"
+                      >
+                        <option value="unread">Unread</option>
+                        <option value="read">Read</option>
+                        <option value="replied">Replied</option>
+                        <option value="archived">Archived</option>
+                      </select>
+                      <a
+                        href={`mailto:${inq.email}?subject=${encodeURIComponent(`Re: ${inq.subject}`)}`}
+                        className="rounded-full bg-foreground px-4 py-1.5 text-xs font-medium text-background transition-colors hover:bg-accent"
+                      >
+                        Reply
+                      </a>
+                    </div>
                   </div>
                 ))}
               </div>

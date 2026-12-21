@@ -32,6 +32,7 @@ interface PaintingDoc extends Document {
   featured: boolean;
   published: boolean;
   sortOrder: number;
+  likes?: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -56,6 +57,7 @@ function serializePainting(doc: WithId<PaintingDoc>): Painting {
     featured: Boolean(doc.featured),
     published: doc.published !== false,
     sortOrder: typeof doc.sortOrder === "number" ? doc.sortOrder : 0,
+    likes: typeof doc.likes === "number" && doc.likes > 0 ? doc.likes : 0,
     createdAt:
       doc.createdAt instanceof Date
         ? doc.createdAt.toISOString()
@@ -120,14 +122,25 @@ export interface PaintingsResult {
   usingSampleData: boolean;
 }
 
+export function protectPublicPainting(painting: Painting): Painting {
+  const version = painting.updatedAt
+    ? encodeURIComponent(painting.updatedAt)
+    : "2";
+  return {
+    ...painting,
+    imageUrl: `/api/image/${encodeURIComponent(painting.id)}?v=${version}`,
+  };
+}
+
 export async function listPaintings(options?: {
   includeUnpublished?: boolean;
 }): Promise<PaintingsResult> {
   if (!isMongoConfigured()) {
+    const list = options?.includeUnpublished
+      ? SAMPLE_PAINTINGS
+      : SAMPLE_PAINTINGS.filter((p) => p.published).map(protectPublicPainting);
     return {
-      paintings: options?.includeUnpublished
-        ? SAMPLE_PAINTINGS
-        : SAMPLE_PAINTINGS.filter((p) => p.published),
+      paintings: list,
       usingSampleData: true,
     };
   }
@@ -141,8 +154,11 @@ export async function listPaintings(options?: {
       .sort({ featured: -1, sortOrder: 1, createdAt: -1 })
       .toArray();
 
+    const serialized = docs.map(serializePainting);
     return {
-      paintings: docs.map(serializePainting),
+      paintings: options?.includeUnpublished
+        ? serialized
+        : serialized.map(protectPublicPainting),
       usingSampleData: false,
     };
   } catch (err) {

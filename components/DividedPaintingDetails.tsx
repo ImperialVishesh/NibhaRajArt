@@ -10,11 +10,13 @@ import {
   formatPrice,
 } from "@/lib/format";
 import type { Painting } from "@/lib/types";
+import { LiquidHeartButton } from "./LiquidHeartButton";
 
 interface DividedPaintingDetailsProps {
   painting: Painting;
   artistName?: string;
   showActions?: boolean;
+  initialLiked?: boolean;
   onInquireClick?: () => void;
 }
 
@@ -64,10 +66,42 @@ export function DividedPaintingDetails({
   painting,
   artistName = "Nibha Raj",
   showActions = true,
+  initialLiked = false,
   onInquireClick,
 }: DividedPaintingDetailsProps) {
   const availability = AVAILABILITY_META[painting.availability];
   const initialWatermark = (artistName.trim()[0] || "N").toUpperCase();
+  const lastTrackedIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!painting.id || lastTrackedIdRef.current === painting.id) return;
+    lastTrackedIdRef.current = painting.id;
+
+    const sessionViewedKey = `nra_viewed_${painting.id}`;
+    try {
+      if (window.sessionStorage.getItem(sessionViewedKey) === "1") {
+        return;
+      }
+      window.sessionStorage.setItem(sessionViewedKey, "1");
+    } catch {
+      // sessionStorage may be unavailable; server-side sessionId deduplication still applies
+    }
+
+    void fetch("/api/track/artwork", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      keepalive: true,
+      body: JSON.stringify({
+        paintingId: painting.id,
+        slug: painting.slug,
+        title: painting.title,
+        medium: painting.medium,
+        series: painting.series,
+      }),
+    }).catch(() => {
+      // Silently ignore tracking failures so UX is never impacted
+    });
+  }, [painting.id, painting.slug, painting.title, painting.medium, painting.series]);
 
   return (
     <section className="relative overflow-hidden bg-[#F5F2ED] text-foreground">
@@ -135,6 +169,12 @@ export function DividedPaintingDetails({
                     ? "Private Collection"
                     : formatPrice(painting.price, painting.currency)}
                 </span>
+                <LiquidHeartButton
+                  paintingId={painting.id}
+                  initialLiked={initialLiked}
+                  initialLikes={painting.likes ?? 0}
+                  size="sm"
+                />
               </div>
             </div>
           </div>

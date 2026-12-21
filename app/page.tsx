@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import {
   GalleryShowcase,
   type InitialGalleryFilters,
@@ -6,6 +7,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { getStudioAuth } from "@/lib/auth";
 import { getRecentCutoffMs } from "@/lib/format";
+import { getLikedPaintingIds } from "@/lib/likes";
 import { listPaintings } from "@/lib/paintings";
 import { getArtistProfile } from "@/lib/profile";
 
@@ -22,13 +24,22 @@ export default async function HomePage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const [resolvedParams, { paintings, usingSampleData }, profile, auth] =
-    await Promise.all([
-      searchParams,
-      listPaintings({ includeUnpublished: false }),
-      getArtistProfile(),
-      getStudioAuth(),
-    ]);
+  const cookieStore = await cookies();
+  const visitorId = cookieStore.get("nra_vid")?.value?.trim();
+
+  const [
+    resolvedParams,
+    { paintings, usingSampleData },
+    profile,
+    auth,
+    initialLikedIds,
+  ] = await Promise.all([
+    searchParams,
+    listPaintings({ includeUnpublished: false }),
+    getArtistProfile(),
+    getStudioAuth(),
+    getLikedPaintingIds(visitorId).catch(() => [] as string[]),
+  ]);
 
   const seriesList = Array.from(
     new Set(paintings.map((p) => p.series).filter(Boolean))
@@ -88,6 +99,7 @@ export default async function HomePage({
           initialFilters={initialFilters}
           isAdmin={auth.authorized}
           referenceNowMs={referenceNowMs}
+          initialLikedIds={initialLikedIds}
         />
       </main>
       <SiteFooter profile={profile} />
