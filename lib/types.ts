@@ -29,6 +29,7 @@ export interface Painting {
   featured: boolean;
   published: boolean;
   sortOrder: number;
+  likes: number;
   createdAt: string;
   updatedAt: string;
 }

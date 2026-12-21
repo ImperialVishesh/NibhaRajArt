@@ -13,12 +13,18 @@ import {
   X,
 } from "lucide-react";
 import {
+  isDrawingArtwork,
+  isPaintingArtwork,
+  isPhotographyArtwork,
+} from "@/lib/categories";
+import {
   AVAILABILITY_META,
   formatDimensions,
   formatPrice,
 } from "@/lib/format";
 import type { ArtistProfile, Painting } from "@/lib/types";
 import { GalleryWallExperience } from "./GalleryWallExperience";
+import { LiquidHeartButton } from "./LiquidHeartButton";
 
 export interface InitialGalleryFilters {
   series?: string;
@@ -38,6 +44,7 @@ interface GalleryShowcaseProps {
   initialFilters?: InitialGalleryFilters;
   isAdmin?: boolean;
   referenceNowMs?: number;
+  initialLikedIds?: string[];
 }
 
 const THREE_DAYS_MS = 3 * 24 * 60 * 60 * 1000;
@@ -49,6 +56,7 @@ export function GalleryShowcase({
   initialFilters,
   isAdmin = false,
   referenceNowMs = 0,
+  initialLikedIds = [],
 }: GalleryShowcaseProps) {
   const filterKey = JSON.stringify(initialFilters ?? {});
 
@@ -74,6 +82,7 @@ export function GalleryShowcase({
         initialFilters={initialFilters}
         isAdmin={isAdmin}
         referenceNowMs={referenceNowMs}
+        initialLikedIds={initialLikedIds}
       />
     </div>
   );
@@ -86,6 +95,7 @@ function GalleryCatalogueSection({
   initialFilters,
   isAdmin = false,
   referenceNowMs = 0,
+  initialLikedIds = [],
 }: GalleryShowcaseProps) {
   const [selectedSeries, setSelectedSeries] = useState<string>(
     initialFilters?.series || "All"
@@ -98,6 +108,32 @@ function GalleryCatalogueSection({
   );
   const [newestOnly, setNewestOnly] = useState<boolean>(
     initialFilters?.sort === "newest"
+  );
+  const [mostLiked, setMostLiked] = useState<boolean>(
+    initialFilters?.sort === "most_liked"
+  );
+  const [likedIds, setLikedIds] = useState<Set<string>>(
+    () => new Set(initialLikedIds)
+  );
+  const [likesById, setLikesById] = useState<Record<string, number>>(() => {
+    const map: Record<string, number> = {};
+    for (const p of paintings) {
+      map[p.id] = p.likes ?? 0;
+    }
+    return map;
+  });
+
+  const handleLikeChange = useCallback(
+    (paintingId: string, liked: boolean, likes: number) => {
+      setLikedIds((prev) => {
+        const next = new Set(prev);
+        if (liked) next.add(paintingId);
+        else next.delete(paintingId);
+        return next;
+      });
+      setLikesById((prev) => ({ ...prev, [paintingId]: likes }));
+    },
+    []
   );
   const [searchQuery, setSearchQuery] = useState(initialFilters?.q || "");
   const [searchExpanded, setSearchExpanded] = useState(
@@ -127,6 +163,7 @@ function GalleryCatalogueSection({
               availabilityFilter?: "all" | "available";
               mediumParam?: string;
               newestOnly?: boolean;
+              mostLiked?: boolean;
               searchQuery?: string;
             };
             if (saved.selectedSeries) setSelectedSeries(saved.selectedSeries);
@@ -136,6 +173,8 @@ function GalleryCatalogueSection({
               setMediumParam(saved.mediumParam);
             if (typeof saved.newestOnly === "boolean")
               setNewestOnly(saved.newestOnly);
+            if (typeof saved.mostLiked === "boolean")
+              setMostLiked(saved.mostLiked);
             if (typeof saved.searchQuery === "string") {
               setSearchQuery(saved.searchQuery);
               if (saved.searchQuery.trim()) setSearchExpanded(true);
@@ -157,13 +196,21 @@ function GalleryCatalogueSection({
           availabilityFilter,
           mediumParam,
           newestOnly,
+          mostLiked,
           searchQuery,
         })
       );
     } catch {
       // ignore storage errors
     }
-  }, [selectedSeries, availabilityFilter, mediumParam, newestOnly, searchQuery]);
+  }, [
+    selectedSeries,
+    availabilityFilter,
+    mediumParam,
+    newestOnly,
+    mostLiked,
+    searchQuery,
+  ]);
 
   const qualifyingSeries = useMemo(() => {
     const counts = new Map<string, number>();
@@ -201,42 +248,14 @@ function GalleryCatalogueSection({
       ) {
         return false;
       }
-      if (mediumParam === "paintings") {
-        const m = painting.medium.toLowerCase();
-        const matchesPainting =
-          m.includes("oil") ||
-          m.includes("acrylic") ||
-          m.includes("watercolor") ||
-          m.includes("gouache") ||
-          m.includes("mixed media") ||
-          m.includes("canvas") ||
-          m.includes("linen");
-        if (!matchesPainting) {
-          return false;
-        }
+      if (mediumParam === "paintings" && !isPaintingArtwork(painting)) {
+        return false;
       }
-      if (mediumParam === "photography") {
-        const m = painting.medium.toLowerCase();
-        const s = painting.series.toLowerCase();
-        if (!m.includes("photo") && !s.includes("photo")) {
-          return false;
-        }
+      if (mediumParam === "photography" && !isPhotographyArtwork(painting)) {
+        return false;
       }
-      if (mediumParam === "drawings") {
-        const m = painting.medium.toLowerCase();
-        const s = painting.series.toLowerCase();
-        const matchesDrawing =
-          m.includes("draw") ||
-          m.includes("pencil") ||
-          m.includes("graphite") ||
-          m.includes("charcoal") ||
-          m.includes("ink") ||
-          m.includes("pastel") ||
-          m.includes("sketch") ||
-          s.includes("draw");
-        if (!matchesDrawing) {
-          return false;
-        }
+      if (mediumParam === "drawings" && !isDrawingArtwork(painting)) {
+        return false;
       }
       if (q) {
         const haystack = [
@@ -253,6 +272,14 @@ function GalleryCatalogueSection({
       return true;
     });
 
+    if (mostLiked) {
+      return [...filtered].sort(
+        (a, b) =>
+          (likesById[b.id] ?? b.likes ?? 0) -
+          (likesById[a.id] ?? a.likes ?? 0)
+      );
+    }
+
     if (newestOnly) {
       return [...filtered].sort(
         (a, b) =>
@@ -262,6 +289,8 @@ function GalleryCatalogueSection({
     return filtered;
   }, [
     paintings,
+    mostLiked,
+    likesById,
     newestOnly,
     referenceNowMs,
     selectedSeries,
@@ -438,9 +467,13 @@ function GalleryCatalogueSection({
                   setSelectedSeries("All");
                   setMediumParam("");
                   setNewestOnly(false);
+                  setMostLiked(false);
                 }}
                 className={`rounded-full px-4 py-1.5 text-xs font-medium tracking-[0.12em] uppercase transition-colors ${
-                  !newestOnly && !mediumParam && selectedSeries === "All"
+                  !newestOnly &&
+                  !mostLiked &&
+                  !mediumParam &&
+                  selectedSeries === "All"
                     ? "bg-foreground text-background"
                     : "border border-border bg-surface/50 text-muted hover:border-foreground hover:text-foreground"
                 }`}
@@ -451,6 +484,7 @@ function GalleryCatalogueSection({
                 type="button"
                 onClick={() => {
                   setNewestOnly(true);
+                  setMostLiked(false);
                   setSelectedSeries("All");
                   setMediumParam("");
                 }}
@@ -465,12 +499,32 @@ function GalleryCatalogueSection({
               <button
                 type="button"
                 onClick={() => {
+                  setMostLiked(true);
+                  setNewestOnly(false);
+                  setSelectedSeries("All");
+                  setMediumParam("");
+                }}
+                className={`rounded-full px-4 py-1.5 text-xs font-medium tracking-[0.12em] uppercase transition-colors ${
+                  mostLiked
+                    ? "bg-foreground text-background"
+                    : "border border-border bg-surface/50 text-muted hover:border-foreground hover:text-foreground"
+                }`}
+              >
+                Most Liked
+              </button>
+              <button
+                type="button"
+                onClick={() => {
                   setSelectedSeries("Commissions");
                   setMediumParam("");
                   setNewestOnly(false);
+                  setMostLiked(false);
                 }}
                 className={`rounded-full px-4 py-1.5 text-xs font-medium tracking-[0.12em] uppercase transition-colors ${
-                  !newestOnly && !mediumParam && selectedSeries === "Commissions"
+                  !newestOnly &&
+                  !mostLiked &&
+                  !mediumParam &&
+                  selectedSeries === "Commissions"
                     ? "bg-foreground text-background"
                     : "border border-border bg-surface/50 text-muted hover:border-foreground hover:text-foreground"
                 }`}
@@ -479,7 +533,10 @@ function GalleryCatalogueSection({
               </button>
               {qualifyingSeries.map((series) => {
                 const active =
-                  !newestOnly && !mediumParam && selectedSeries === series;
+                  !newestOnly &&
+                  !mostLiked &&
+                  !mediumParam &&
+                  selectedSeries === series;
                 return (
                   <button
                     key={series}
@@ -488,6 +545,7 @@ function GalleryCatalogueSection({
                       setSelectedSeries(series);
                       setMediumParam("");
                       setNewestOnly(false);
+                      setMostLiked(false);
                     }}
                     className={`rounded-full px-4 py-1.5 text-xs font-medium tracking-[0.12em] uppercase transition-colors ${
                       active
@@ -671,18 +729,26 @@ function GalleryCatalogueSection({
                         {formatDimensions(painting.dimensions)}
                       </p>
 
-                      <div className="mt-3 flex items-center justify-between border-t border-border/60 pt-3 text-xs">
+                      <div className="mt-3 flex items-center justify-between gap-2 border-t border-border/60 pt-3 text-xs">
                         <span className="inline-flex items-center gap-1.5 text-muted">
                           <span
                             className={`h-2 w-2 rounded-full ${availability.dotClass}`}
                           />
                           {availability.label}
                         </span>
-                        <span className="font-medium text-foreground">
-                          {painting.availability === "sold"
-                            ? "Private Collection"
-                            : formatPrice(painting.price, painting.currency)}
-                        </span>
+                        <div className="flex items-center gap-2.5">
+                          <span className="font-medium text-foreground">
+                            {painting.availability === "sold"
+                              ? "Private Collection"
+                              : formatPrice(painting.price, painting.currency)}
+                          </span>
+                          <LiquidHeartButton
+                            paintingId={painting.id}
+                            liked={likedIds.has(painting.id)}
+                            likes={likesById[painting.id] ?? painting.likes ?? 0}
+                            onChange={handleLikeChange}
+                          />
+                        </div>
                       </div>
                     </div>
                   </article>
@@ -766,22 +832,34 @@ function GalleryCatalogueSection({
                   {formatDimensions(activeLightbox.dimensions)}
                 </p>
 
-                <div className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-1 text-xs">
-                  <span
-                    className={`h-2 w-2 rounded-full ${
-                      AVAILABILITY_META[activeLightbox.availability].dotClass
-                    }`}
+                <div className="flex flex-wrap items-center gap-3">
+                  <div className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-1 text-xs">
+                    <span
+                      className={`h-2 w-2 rounded-full ${
+                        AVAILABILITY_META[activeLightbox.availability].dotClass
+                      }`}
+                    />
+                    <span>
+                      {AVAILABILITY_META[activeLightbox.availability].label}
+                    </span>
+                    <span className="text-muted">&middot;</span>
+                    <span className="font-medium">
+                      {formatPrice(
+                        activeLightbox.price,
+                        activeLightbox.currency
+                      )}
+                    </span>
+                  </div>
+                  <LiquidHeartButton
+                    key={activeLightbox.id}
+                    paintingId={activeLightbox.id}
+                    liked={likedIds.has(activeLightbox.id)}
+                    likes={
+                      likesById[activeLightbox.id] ?? activeLightbox.likes ?? 0
+                    }
+                    size="sm"
+                    onChange={handleLikeChange}
                   />
-                  <span>
-                    {AVAILABILITY_META[activeLightbox.availability].label}
-                  </span>
-                  <span className="text-muted">&middot;</span>
-                  <span className="font-medium">
-                    {formatPrice(
-                      activeLightbox.price,
-                      activeLightbox.currency
-                    )}
-                  </span>
                 </div>
 
                 {activeLightbox.description && (

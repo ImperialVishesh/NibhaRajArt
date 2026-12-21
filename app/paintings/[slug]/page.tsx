@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -14,7 +15,12 @@ import {
   formatPrice,
 } from "@/lib/format";
 import { getSiteUrl } from "@/lib/env";
-import { getPaintingBySlugOrId, listPaintings } from "@/lib/paintings";
+import { getLikedPaintingIds } from "@/lib/likes";
+import {
+  getPaintingBySlugOrId,
+  listPaintings,
+  protectPublicPainting,
+} from "@/lib/paintings";
 import { getArtistProfile } from "@/lib/profile";
 
 export const dynamic = "force-dynamic";
@@ -59,15 +65,23 @@ export default async function PaintingDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const [{ painting }, { paintings }, profile] = await Promise.all([
-    getPaintingBySlugOrId(slug),
-    listPaintings({ includeUnpublished: false }),
-    getArtistProfile(),
-  ]);
+  const cookieStore = await cookies();
+  const visitorId = cookieStore.get("nra_vid")?.value?.trim();
 
-  if (!painting) {
+  const [{ painting: rawPainting }, { paintings }, profile, likedIds] =
+    await Promise.all([
+      getPaintingBySlugOrId(slug),
+      listPaintings({ includeUnpublished: false }),
+      getArtistProfile(),
+      getLikedPaintingIds(visitorId).catch(() => [] as string[]),
+    ]);
+
+  if (!rawPainting) {
     notFound();
   }
+
+  const painting = protectPublicPainting(rawPainting);
+  const initialLiked = likedIds.includes(painting.id);
 
   const availability = AVAILABILITY_META[painting.availability];
   const related = paintings
@@ -255,6 +269,7 @@ export default async function PaintingDetailPage({
             painting={painting}
             artistName={profile.artistName}
             showActions={false}
+            initialLiked={initialLiked}
           />
         </div>
 

@@ -34,6 +34,15 @@ body {
   font-family: var(--font-sans);
 }
 
+img,
+picture {
+  -webkit-user-drag: none;
+  user-drag: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
 ::selection {
   background-color: rgba(184, 107, 75, 0.18);
   color: #1a1816;
@@ -110,11 +119,30 @@ body {
   animation: tubeIgnite 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
 }
 
+@keyframes liquidWave {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-24px);
+  }
+}
+
+.animate-liquid-wave {
+  animation: liquidWave 2.2s linear infinite;
+}
+
+.animate-liquid-wave-slow {
+  animation: liquidWave 3.2s linear infinite reverse;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-gallery-zoom,
   .animate-title-reveal,
   .animate-piece-reveal,
-  .animate-tube-ignite {
+  .animate-tube-ignite,
+  .animate-liquid-wave,
+  .animate-liquid-wave-slow {
     animation: none !important;
   }
 }
