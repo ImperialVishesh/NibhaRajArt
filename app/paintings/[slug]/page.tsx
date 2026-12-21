@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ShieldCheck, Truck } from "lucide-react";
+import { ShieldCheck, Truck } from "lucide-react";
+import { BackToGalleryButton } from "@/components/BackToGalleryButton";
 import { DividedPaintingDetails } from "@/components/DividedPaintingDetails";
 import { InquiryForm } from "@/components/InquiryForm";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -12,6 +13,7 @@ import {
   formatDimensions,
   formatPrice,
 } from "@/lib/format";
+import { getSiteUrl } from "@/lib/env";
 import { getPaintingBySlugOrId, listPaintings } from "@/lib/paintings";
 import { getArtistProfile } from "@/lib/profile";
 
@@ -25,14 +27,27 @@ export async function generateMetadata({
   const { slug } = await params;
   const { painting } = await getPaintingBySlugOrId(slug);
   if (!painting) {
-    return { title: "Painting Not Found" };
+    return { title: "Artwork Not Found" };
   }
+  const description =
+    painting.description ||
+    `${painting.title} (${painting.year}) — ${painting.medium}, ${formatDimensions(painting.dimensions)}.`;
   return {
     title: painting.title,
-    description:
-      painting.description ||
-      `${painting.title} (${painting.year}) — ${painting.medium}, ${formatDimensions(painting.dimensions)}.`,
+    description,
+    alternates: {
+      canonical: `/paintings/${painting.slug}`,
+    },
     openGraph: {
+      type: "article",
+      title: painting.title,
+      description,
+      images: [painting.imageUrl],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: painting.title,
+      description,
       images: [painting.imageUrl],
     },
   };
@@ -59,17 +74,50 @@ export default async function PaintingDetailPage({
     .filter((item) => item.id !== painting.id && item.series === painting.series)
     .slice(0, 3);
 
+  const siteUrl = getSiteUrl();
+  const artworkUrl = `${siteUrl}/paintings/${painting.slug}`;
+  const imageUrl = painting.imageUrl.startsWith("http")
+    ? painting.imageUrl
+    : `${siteUrl}${painting.imageUrl}`;
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "VisualArtwork",
+    name: painting.title,
+    url: artworkUrl,
+    image: imageUrl,
+    artMedium: painting.medium,
+    artform: painting.medium.toLowerCase() === "photography" ? "Photography" : "Painting",
+    dateCreated: String(painting.year),
+    description: painting.description || undefined,
+    creator: {
+      "@type": "Person",
+      name: profile.artistName,
+    },
+    ...(painting.price !== null
+      ? {
+          offers: {
+            "@type": "Offer",
+            price: painting.price,
+            priceCurrency: painting.currency,
+            availability:
+              painting.availability === "available"
+                ? "https://schema.org/InStock"
+                : "https://schema.org/SoldOut",
+          },
+        }
+      : {}),
+  };
+
   return (
     <div className="flex min-h-screen flex-col">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <SiteHeader artistName={profile.artistName} />
       <main className="mx-auto w-full max-w-7xl flex-1 px-6 pb-24 pt-10 lg:px-10">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.18em] text-muted transition-colors hover:text-foreground"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          Back to Gallery
-        </Link>
+        <BackToGalleryButton />
 
         <div className="mt-8 grid items-start gap-12 lg:grid-cols-12">
           {/* Framed Artwork */}

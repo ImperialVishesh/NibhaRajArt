@@ -1,9 +1,19 @@
+import type { Metadata } from "next";
 import { InquiryForm } from "@/components/InquiryForm";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { getArtistProfile } from "@/lib/profile";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Inquire & Commissions",
+  description:
+    "Inquire about available paintings, photography, or bespoke commissions from Nibha Raj's studio.",
+  alternates: {
+    canonical: "/inquire",
+  },
+};
 
 export default async function InquirePage() {
   const profile = await getArtistProfile();

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, type FormEvent } from "react";
 import {
+  Camera,
   CheckCircle2,
   ExternalLink,
   Eye,
@@ -63,6 +64,9 @@ export function StudioDashboard({
     "paintings" | "inquiries" | "profile"
   >("paintings");
   const [modalOpen, setModalOpen] = useState(initialOpenNew);
+  const [modalPostType, setModalPostType] = useState<"painting" | "photograph">(
+    "painting"
+  );
   const [editingPainting, setEditingPainting] = useState<Painting | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -261,11 +265,10 @@ export function StudioDashboard({
               <UserCheck className="h-3.5 w-3.5 text-emerald-700" />
               <span>Supabase Authenticated &middot; {userEmail}</span>
               <span
-                className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold tracking-[0.16em] ${
-                  backendStatus.environment === "production"
-                    ? "border-emerald-300 bg-emerald-50 text-emerald-800"
-                    : "border-amber-300 bg-amber-50 text-amber-900"
-                }`}
+                className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold tracking-[0.16em] ${backendStatus.environment === "production"
+                  ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+                  : "border-amber-300 bg-amber-50 text-amber-900"
+                  }`}
               >
                 {backendStatus.environment} &middot; {backendStatus.mongoDbName}
               </span>
@@ -287,12 +290,25 @@ export function StudioDashboard({
               type="button"
               onClick={() => {
                 setEditingPainting(null);
+                setModalPostType("painting");
                 setModalOpen(true);
               }}
               className="inline-flex items-center gap-2 rounded-full bg-foreground px-5 py-2 text-xs font-medium uppercase tracking-[0.14em] text-background transition-colors hover:bg-accent"
             >
               <Plus className="h-3.5 w-3.5" />
               Post Painting
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setEditingPainting(null);
+                setModalPostType("photograph");
+                setModalOpen(true);
+              }}
+              className="inline-flex items-center gap-2 rounded-full bg-foreground px-5 py-2 text-xs font-medium uppercase tracking-[0.14em] text-background transition-colors hover:bg-accent"
+            >
+              <Camera className="h-3.5 w-3.5" />
+              Post Photograph
             </button>
             <button
               type="button"
@@ -326,18 +342,16 @@ export function StudioDashboard({
           <div className="flex items-center justify-between rounded-xl bg-surface-elevated px-4 py-3 border border-border/60">
             <span className="font-medium text-foreground">MongoDB Database</span>
             <span
-              className={`inline-flex items-center gap-1.5 ${
-                backendStatus.mongodbConfigured
-                  ? "text-emerald-700"
-                  : "text-amber-700"
-              }`}
+              className={`inline-flex items-center gap-1.5 ${backendStatus.mongodbConfigured
+                ? "text-emerald-700"
+                : "text-amber-700"
+                }`}
             >
               <span
-                className={`h-2 w-2 rounded-full ${
-                  backendStatus.mongodbConfigured
-                    ? "bg-emerald-600"
-                    : "bg-amber-500"
-                }`}
+                className={`h-2 w-2 rounded-full ${backendStatus.mongodbConfigured
+                  ? "bg-emerald-600"
+                  : "bg-amber-500"
+                  }`}
               />
               {backendStatus.mongodbConfigured
                 ? `Connected (${backendStatus.mongoDbName})`
@@ -347,16 +361,14 @@ export function StudioDashboard({
           <div className="flex items-center justify-between rounded-xl bg-surface-elevated px-4 py-3 border border-border/60">
             <span className="font-medium text-foreground">Vercel Blob Storage</span>
             <span
-              className={`inline-flex items-center gap-1.5 ${
-                backendStatus.blobConfigured
-                  ? "text-emerald-700"
-                  : "text-amber-700"
-              }`}
+              className={`inline-flex items-center gap-1.5 ${backendStatus.blobConfigured
+                ? "text-emerald-700"
+                : "text-amber-700"
+                }`}
             >
               <span
-                className={`h-2 w-2 rounded-full ${
-                  backendStatus.blobConfigured ? "bg-emerald-600" : "bg-amber-500"
-                }`}
+                className={`h-2 w-2 rounded-full ${backendStatus.blobConfigured ? "bg-emerald-600" : "bg-amber-500"
+                  }`}
               />
               {backendStatus.blobConfigured ? "Configured" : "Needs BLOB_READ_WRITE_TOKEN"}
             </span>
@@ -404,22 +416,20 @@ export function StudioDashboard({
           <button
             type="button"
             onClick={() => setActiveTab("paintings")}
-            className={`rounded-full px-5 py-2 text-xs font-medium uppercase tracking-[0.14em] transition-colors ${
-              activeTab === "paintings"
-                ? "bg-foreground text-background"
-                : "text-muted hover:text-foreground"
-            }`}
+            className={`rounded-full px-5 py-2 text-xs font-medium uppercase tracking-[0.14em] transition-colors ${activeTab === "paintings"
+              ? "bg-foreground text-background"
+              : "text-muted hover:text-foreground"
+              }`}
           >
             Paintings ({paintings.length})
           </button>
           <button
             type="button"
             onClick={() => setActiveTab("inquiries")}
-            className={`inline-flex items-center gap-2 rounded-full px-5 py-2 text-xs font-medium uppercase tracking-[0.14em] transition-colors ${
-              activeTab === "inquiries"
-                ? "bg-foreground text-background"
-                : "text-muted hover:text-foreground"
-            }`}
+            className={`inline-flex items-center gap-2 rounded-full px-5 py-2 text-xs font-medium uppercase tracking-[0.14em] transition-colors ${activeTab === "inquiries"
+              ? "bg-foreground text-background"
+              : "text-muted hover:text-foreground"
+              }`}
           >
             <Inbox className="h-3.5 w-3.5" />
             Collector Inquiries ({inquiries.length})
@@ -427,11 +437,10 @@ export function StudioDashboard({
           <button
             type="button"
             onClick={() => setActiveTab("profile")}
-            className={`rounded-full px-5 py-2 text-xs font-medium uppercase tracking-[0.14em] transition-colors ${
-              activeTab === "profile"
-                ? "bg-foreground text-background"
-                : "text-muted hover:text-foreground"
-            }`}
+            className={`rounded-full px-5 py-2 text-xs font-medium uppercase tracking-[0.14em] transition-colors ${activeTab === "profile"
+              ? "bg-foreground text-background"
+              : "text-muted hover:text-foreground"
+              }`}
           >
             Artist Bio &amp; Settings
           </button>
@@ -540,11 +549,10 @@ export function StudioDashboard({
                                 })
                               }
                               title="Toggle featured"
-                              className={`inline-flex h-8 w-8 items-center justify-center rounded-full border transition-colors ${
-                                painting.featured
-                                  ? "border-amber-300 bg-amber-50 text-amber-700"
-                                  : "border-border text-muted hover:text-foreground"
-                              }`}
+                              className={`inline-flex h-8 w-8 items-center justify-center rounded-full border transition-colors ${painting.featured
+                                ? "border-amber-300 bg-amber-50 text-amber-700"
+                                : "border-border text-muted hover:text-foreground"
+                                }`}
                             >
                               <Star className="h-3.5 w-3.5" />
                             </button>
@@ -577,6 +585,11 @@ export function StudioDashboard({
                               disabled={isBusy}
                               onClick={() => {
                                 setEditingPainting(painting);
+                                setModalPostType(
+                                  painting.medium.toLowerCase() === "photography"
+                                    ? "photograph"
+                                    : "painting"
+                                );
                                 setModalOpen(true);
                               }}
                               className="inline-flex items-center gap-1 rounded-full border border-border px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-foreground"
@@ -821,6 +834,7 @@ export function StudioDashboard({
       {modalOpen && (
         <PaintingFormModal
           painting={editingPainting}
+          postType={modalPostType}
           existingSeries={existingSeries}
           blobConfigured={backendStatus.blobConfigured}
           onClose={() => {

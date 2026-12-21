@@ -7,6 +7,7 @@ import type { AvailabilityStatus, Painting } from "@/lib/types";
 
 interface PaintingFormModalProps {
   painting?: Painting | null;
+  postType?: "painting" | "photograph";
   existingSeries: string[];
   blobConfigured: boolean;
   onClose: () => void;
@@ -62,6 +63,18 @@ const SERIES_OPTIONS = [
   "Archive",
 ] as const;
 
+const PHOTO_SERIES_OPTIONS = [
+  "Portraits",
+  "Street & Urban",
+  "Landscapes & Nature",
+  "Architecture & Geometry",
+  "Still Life",
+  "Candid & Everyday",
+  "Travel & Places",
+  "Macro & Details",
+  "Flora & Botanical",
+] as const;
+
 function measureImageDimensions(
   file: File
 ): Promise<{ width: number; height: number }> {
@@ -85,25 +98,29 @@ function measureImageDimensions(
 
 export function PaintingFormModal({
   painting,
+  postType = "painting",
   existingSeries,
   blobConfigured,
   onClose,
   onSaved,
 }: PaintingFormModalProps) {
   const isEditing = Boolean(painting);
+  const isPhotograph = postType === "photograph";
 
   const [title, setTitle] = useState(painting?.title ?? "");
   const [year, setYear] = useState(
     String(painting?.year ?? new Date().getFullYear())
   );
   const [medium, setMedium] = useState(
-    painting?.medium ?? "Oil on Canvas"
+    painting?.medium ?? (isPhotograph ? "Photography" : "Oil on Canvas")
   );
-  const [series, setSeries] = useState(painting?.series ?? "Standalone");
+  const [series, setSeries] = useState(
+    painting?.series ?? (isPhotograph ? "Portraits" : "Standalone")
+  );
   const seriesOptions = Array.from(
     new Set([
-      ...SERIES_OPTIONS,
-      ...existingSeries,
+      ...(isPhotograph ? PHOTO_SERIES_OPTIONS : SERIES_OPTIONS),
+      ...(isPhotograph ? [] : existingSeries),
       ...(painting?.series ? [painting.series] : []),
     ])
   );
@@ -210,13 +227,20 @@ export function PaintingFormModal({
       const payload = {
         title: title.trim(),
         year: Number(year) || new Date().getFullYear(),
-        medium: medium.trim(),
-        series: series.trim() || "Standalone",
-        dimensions: {
-          width: Number(width) || 24,
-          height: Number(height) || 30,
-          unit,
-        },
+        medium: isPhotograph ? "Photography" : medium.trim(),
+        series:
+          series.trim() || (isPhotograph ? "Portraits" : "Standalone"),
+        dimensions: isPhotograph
+          ? {
+            width: painting?.dimensions.width ?? 24,
+            height: painting?.dimensions.height ?? 30,
+            unit: painting?.dimensions.unit ?? "in",
+          }
+          : {
+            width: Number(width) || 24,
+            height: Number(height) || 30,
+            unit,
+          },
         price: price.trim() === "" ? null : Number(price),
         currency,
         availability,
@@ -273,7 +297,11 @@ export function PaintingFormModal({
               Vercel Blob &rarr; MongoDB
             </p>
             <h2 className="font-serif text-2xl font-medium text-foreground">
-              {isEditing ? `Edit "${painting?.title}"` : "Post New Painting"}
+              {isEditing
+                ? `Edit "${painting?.title}"`
+                : isPhotograph
+                  ? "Post New Photograph"
+                  : "Post New Painting"}
             </h2>
           </div>
           <button
@@ -299,11 +327,10 @@ export function PaintingFormModal({
               }}
               onDragLeave={() => setDragActive(false)}
               onDrop={handleDrop}
-              className={`group relative flex min-h-[280px] cursor-pointer flex-col items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed p-4 text-center transition-colors ${
-                dragActive
+              className={`group relative flex min-h-[280px] cursor-pointer flex-col items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed p-4 text-center transition-colors ${dragActive
                   ? "border-accent bg-accent/5"
                   : "border-border bg-surface/50 hover:border-foreground/40"
-              }`}
+                }`}
             >
               <input
                 type="file"
@@ -348,7 +375,9 @@ export function PaintingFormModal({
                     <p className="text-sm font-medium text-foreground">
                       {uploading
                         ? "Uploading to Vercel Blob..."
-                        : "Drop painting photo here"}
+                        : isPhotograph
+                          ? "Drop photograph here"
+                          : "Drop painting photo here"}
                     </p>
                     <p className="mt-1 text-xs text-muted">
                       JPEG, PNG, WebP or AVIF up to 25 MB
@@ -387,14 +416,14 @@ export function PaintingFormModal({
             <div className="grid gap-4 sm:grid-cols-3">
               <div className="sm:col-span-2">
                 <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.14em] text-muted">
-                  Painting Title *
+                  {isPhotograph ? "Photograph Title *" : "Painting Title *"}
                 </label>
                 <input
                   type="text"
                   required
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="Monsoon Ochre V"
+                  placeholder={isPhotograph ? "Morning Light" : "Monsoon Ochre V"}
                   className="w-full rounded-xl border border-border bg-surface-elevated px-4 py-2.5 text-sm outline-none focus:border-accent"
                 />
               </div>
@@ -415,36 +444,38 @@ export function PaintingFormModal({
               </div>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.14em] text-muted">
-                  Medium *
-                </label>
-                <div className="relative">
-                  <select
-                    required
-                    value={medium}
-                    onChange={(e) => setMedium(e.target.value)}
-                    className="w-full appearance-none rounded-xl border border-border bg-surface-elevated py-2.5 pl-3.5 pr-10 text-sm outline-none focus:border-accent"
-                  >
-                    {hasCustomMedium && (
-                      <option value={painting!.medium}>
-                        {painting!.medium}
-                      </option>
-                    )}
-                    {MEDIUM_GROUPS.map((group) => (
-                      <optgroup key={group.label} label={group.label}>
-                        {group.options.map((opt) => (
-                          <option key={opt} value={opt}>
-                            {opt}
-                          </option>
-                        ))}
-                      </optgroup>
-                    ))}
-                  </select>
-                  <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+            <div className={`grid gap-4 ${isPhotograph ? "" : "sm:grid-cols-2"}`}>
+              {!isPhotograph && (
+                <div>
+                  <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.14em] text-muted">
+                    Medium *
+                  </label>
+                  <div className="relative">
+                    <select
+                      required
+                      value={medium}
+                      onChange={(e) => setMedium(e.target.value)}
+                      className="w-full appearance-none rounded-xl border border-border bg-surface-elevated py-2.5 pl-3.5 pr-10 text-sm outline-none focus:border-accent"
+                    >
+                      {hasCustomMedium && (
+                        <option value={painting!.medium}>
+                          {painting!.medium}
+                        </option>
+                      )}
+                      {MEDIUM_GROUPS.map((group) => (
+                        <optgroup key={group.label} label={group.label}>
+                          {group.options.map((opt) => (
+                            <option key={opt} value={opt}>
+                              {opt}
+                            </option>
+                          ))}
+                        </optgroup>
+                      ))}
+                    </select>
+                    <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+                  </div>
                 </div>
-              </div>
+              )}
 
               <div>
                 <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.14em] text-muted">
@@ -467,52 +498,54 @@ export function PaintingFormModal({
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-3">
-              <div>
-                <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.14em] text-muted">
-                  Width
-                </label>
-                <input
-                  type="number"
-                  step="0.5"
-                  min={1}
-                  required
-                  value={width}
-                  onChange={(e) => setWidth(e.target.value)}
-                  className="w-full rounded-xl border border-border bg-surface-elevated px-3.5 py-2.5 text-sm outline-none focus:border-accent"
-                />
-              </div>
-              <div>
-                <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.14em] text-muted">
-                  Height
-                </label>
-                <input
-                  type="number"
-                  step="0.5"
-                  min={1}
-                  required
-                  value={height}
-                  onChange={(e) => setHeight(e.target.value)}
-                  className="w-full rounded-xl border border-border bg-surface-elevated px-3.5 py-2.5 text-sm outline-none focus:border-accent"
-                />
-              </div>
-              <div>
-                <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.14em] text-muted">
-                  Unit
-                </label>
-                <div className="relative">
-                  <select
-                    value={unit}
-                    onChange={(e) => setUnit(e.target.value as "in" | "cm")}
-                    className="w-full appearance-none rounded-xl border border-border bg-surface-elevated py-2.5 pl-3.5 pr-10 text-sm outline-none focus:border-accent"
-                  >
-                    <option value="in">inches (in)</option>
-                    <option value="cm">centimeters (cm)</option>
-                  </select>
-                  <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+            {!isPhotograph && (
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.14em] text-muted">
+                    Width
+                  </label>
+                  <input
+                    type="number"
+                    step="0.5"
+                    min={1}
+                    required
+                    value={width}
+                    onChange={(e) => setWidth(e.target.value)}
+                    className="w-full rounded-xl border border-border bg-surface-elevated px-3.5 py-2.5 text-sm outline-none focus:border-accent"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.14em] text-muted">
+                    Height
+                  </label>
+                  <input
+                    type="number"
+                    step="0.5"
+                    min={1}
+                    required
+                    value={height}
+                    onChange={(e) => setHeight(e.target.value)}
+                    className="w-full rounded-xl border border-border bg-surface-elevated px-3.5 py-2.5 text-sm outline-none focus:border-accent"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.14em] text-muted">
+                    Unit
+                  </label>
+                  <div className="relative">
+                    <select
+                      value={unit}
+                      onChange={(e) => setUnit(e.target.value as "in" | "cm")}
+                      className="w-full appearance-none rounded-xl border border-border bg-surface-elevated py-2.5 pl-3.5 pr-10 text-sm outline-none focus:border-accent"
+                    >
+                      <option value="in">inches (in)</option>
+                      <option value="cm">centimeters (cm)</option>
+                    </select>
+                    <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+                  </div>
                 </div>
               </div>
-            </div>
+            )}
 
             <div className="grid gap-3 sm:grid-cols-12">
               <div className="sm:col-span-4">
@@ -622,7 +655,11 @@ export function PaintingFormModal({
                 className="inline-flex items-center gap-2 rounded-full bg-foreground px-6 py-2.5 text-xs font-medium uppercase tracking-[0.16em] text-background transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                {isEditing ? "Save Changes" : "Publish Painting"}
+                {isEditing
+                  ? "Save Changes"
+                  : isPhotograph
+                    ? "Publish Photograph"
+                    : "Publish Painting"}
               </button>
             </div>
           </div>

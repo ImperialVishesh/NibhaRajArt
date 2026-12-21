@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, MapPin, Palette } from "lucide-react";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -5,6 +6,15 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { getArtistProfile } from "@/lib/profile";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "About",
+  description:
+    "Artist statement, biography, exhibitions, and studio practice of contemporary artist Nibha Raj.",
+  alternates: {
+    canonical: "/about",
+  },
+};
 
 export default async function AboutPage() {
   const profile = await getArtistProfile();

@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
   ChevronLeft,
@@ -100,7 +100,70 @@ function GalleryCatalogueSection({
     initialFilters?.sort === "newest"
   );
   const [searchQuery, setSearchQuery] = useState(initialFilters?.q || "");
+  const [searchExpanded, setSearchExpanded] = useState(
+    Boolean(initialFilters?.q)
+  );
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const hasRestoredRef = useRef(false);
+
+  useEffect(() => {
+    const hasUrlFilter = Boolean(
+      initialFilters?.sort ||
+        initialFilters?.series ||
+        initialFilters?.medium ||
+        initialFilters?.availability ||
+        initialFilters?.featuredOnly ||
+        initialFilters?.q
+    );
+    if (!hasUrlFilter && !hasRestoredRef.current) {
+      hasRestoredRef.current = true;
+      queueMicrotask(() => {
+        try {
+          const raw = window.sessionStorage.getItem("nibha_gallery_filters");
+          if (raw) {
+            const saved = JSON.parse(raw) as {
+              selectedSeries?: string;
+              availabilityFilter?: "all" | "available";
+              mediumParam?: string;
+              newestOnly?: boolean;
+              searchQuery?: string;
+            };
+            if (saved.selectedSeries) setSelectedSeries(saved.selectedSeries);
+            if (saved.availabilityFilter)
+              setAvailabilityFilter(saved.availabilityFilter);
+            if (typeof saved.mediumParam === "string")
+              setMediumParam(saved.mediumParam);
+            if (typeof saved.newestOnly === "boolean")
+              setNewestOnly(saved.newestOnly);
+            if (typeof saved.searchQuery === "string") {
+              setSearchQuery(saved.searchQuery);
+              if (saved.searchQuery.trim()) setSearchExpanded(true);
+            }
+          }
+        } catch {
+          // ignore storage errors
+        }
+      });
+    }
+  }, [initialFilters]);
+
+  useEffect(() => {
+    try {
+      window.sessionStorage.setItem(
+        "nibha_gallery_filters",
+        JSON.stringify({
+          selectedSeries,
+          availabilityFilter,
+          mediumParam,
+          newestOnly,
+          searchQuery,
+        })
+      );
+    } catch {
+      // ignore storage errors
+    }
+  }, [selectedSeries, availabilityFilter, mediumParam, newestOnly, searchQuery]);
 
   const qualifyingSeries = useMemo(() => {
     const counts = new Map<string, number>();
@@ -464,15 +527,48 @@ function GalleryCatalogueSection({
                 </button>
               </div>
 
-              <div className="relative min-w-[220px] flex-1 sm:flex-initial">
-                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
-                <input
-                  type="search"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search title, medium, year..."
-                  className="w-full rounded-full border border-border bg-surface-elevated py-2 pl-9 pr-4 text-xs text-foreground outline-none transition-colors focus:border-accent"
-                />
+              <div
+                onMouseEnter={() => setSearchExpanded(true)}
+                onMouseLeave={() => {
+                  if (
+                    !searchQuery.trim() &&
+                    document.activeElement !== searchInputRef.current
+                  ) {
+                    setSearchExpanded(false);
+                  }
+                }}
+                className="relative"
+              >
+                {searchExpanded ? (
+                  <div className="relative min-w-[220px] flex-1 sm:flex-initial">
+                    <Search className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
+                    <input
+                      ref={searchInputRef}
+                      type="search"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      onBlur={() => {
+                        if (!searchQuery.trim()) {
+                          setSearchExpanded(false);
+                        }
+                      }}
+                      placeholder="Search title, medium, year..."
+                      className="w-full rounded-full border border-border bg-surface-elevated py-2 pl-9 pr-4 text-xs text-foreground outline-none transition-colors focus:border-accent"
+                    />
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchExpanded(true);
+                      requestAnimationFrame(() => searchInputRef.current?.focus());
+                    }}
+                    aria-label="Open search"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-border bg-surface-elevated text-muted transition-colors hover:border-foreground hover:text-foreground"
+                  >
+                    <Search className="h-3.5 w-3.5" />
+                  </button>
+                )}
               </div>
             </div>
           </div>
