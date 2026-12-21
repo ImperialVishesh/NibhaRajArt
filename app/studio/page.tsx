@@ -8,6 +8,11 @@ import { getBackendStatus } from "@/lib/env";
 import { listInquiries } from "@/lib/inquiries";
 import { listPaintings } from "@/lib/paintings";
 import { getArtistProfile } from "@/lib/profile";
+import {
+  getMonthlyDailyCategoryViews,
+  getMonthlyVisitors,
+  getNewVisitors7dCount,
+} from "@/lib/visitors";
 
 export const dynamic = "force-dynamic";
 
@@ -107,12 +112,21 @@ export default async function StudioPage({
     );
   }
 
-  const [{ paintings, usingSampleData }, inquiries, profile] =
-    await Promise.all([
-      listPaintings({ includeUnpublished: true }),
-      listInquiries().catch(() => []),
-      getArtistProfile(),
-    ]);
+  const [
+    { paintings, usingSampleData },
+    inquiries,
+    profile,
+    newVisitors7d,
+    monthlyVisitors,
+    categoryViews,
+  ] = await Promise.all([
+    listPaintings({ includeUnpublished: true }),
+    listInquiries().catch(() => []),
+    getArtistProfile(),
+    getNewVisitors7dCount().catch(() => 0),
+    getMonthlyVisitors().catch(() => []),
+    getMonthlyDailyCategoryViews().catch(() => []),
+  ]);
 
   return (
     <StudioDashboard
@@ -122,6 +136,9 @@ export default async function StudioPage({
       backendStatus={backendStatus}
       userEmail={auth.user.email ?? "Artist"}
       usingSampleData={usingSampleData}
+      newVisitors7d={newVisitors7d}
+      monthlyVisitors={monthlyVisitors}
+      categoryViews={categoryViews}
       initialOpenNew={resolvedParams.action === "new"}
     />
   );
