@@ -459,8 +459,8 @@ function GalleryCatalogueSection({
 
         {/* Filter & Search Bar */}
         <section id="catalogue" className="scroll-mt-24 pt-12">
-          <div className="flex flex-col gap-5 border-b border-border pb-6 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-col gap-5 border-b border-border pb-6 lg:flex-row lg:items-start lg:justify-between">
+            <div className="flex flex-wrap items-center gap-2 lg:max-w-[50%]">
               <button
                 type="button"
                 onClick={() => {
