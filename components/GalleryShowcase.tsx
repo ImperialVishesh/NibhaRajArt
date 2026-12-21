@@ -258,16 +258,20 @@ function GalleryCatalogueSection({
         return false;
       }
       if (q) {
+        const normalizedQ = q.replace(/^#+/, "");
         const haystack = [
           painting.title,
           painting.medium,
           painting.series,
           String(painting.year),
           painting.description,
+          ...(painting.tags ?? []),
         ]
           .join(" ")
           .toLowerCase();
-        if (!haystack.includes(q)) return false;
+        if (!haystack.includes(q) && !haystack.includes(normalizedQ)) {
+          return false;
+        }
       }
       return true;
     });
@@ -610,7 +614,7 @@ function GalleryCatalogueSection({
                           setSearchExpanded(false);
                         }
                       }}
-                      placeholder="Search title, medium, year..."
+                      placeholder="Search title, medium, tags, year..."
                       className="w-full rounded-full border border-border bg-surface-elevated py-2 pl-9 pr-4 text-xs text-foreground outline-none transition-colors focus:border-accent"
                     />
                   </div>
@@ -728,6 +732,24 @@ function GalleryCatalogueSection({
                         {painting.medium} &middot;{" "}
                         {formatDimensions(painting.dimensions)}
                       </p>
+
+                      {painting.tags && painting.tags.length > 0 && (
+                        <div className="mt-2.5 flex flex-wrap gap-1.5">
+                          {painting.tags.slice(0, 3).map((tag) => (
+                            <button
+                              key={tag}
+                              type="button"
+                              onClick={() => {
+                                setSearchExpanded(true);
+                                setSearchQuery(tag);
+                              }}
+                              className="rounded-full border border-border/80 bg-surface/60 px-2 py-0.5 text-[10px] font-medium text-muted transition-colors hover:border-foreground hover:text-foreground"
+                            >
+                              #{tag}
+                            </button>
+                          ))}
+                        </div>
+                      )}
 
                       <div className="mt-3 flex items-center justify-between gap-2 border-t border-border/60 pt-3 text-xs">
                         <span className="inline-flex items-center gap-1.5 text-muted">

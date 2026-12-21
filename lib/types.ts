@@ -30,6 +30,7 @@ export interface Painting {
   published: boolean;
   sortOrder: number;
   likes: number;
+  tags: string[];
   createdAt: string;
   updatedAt: string;
 }
@@ -51,6 +52,7 @@ export interface PaintingInput {
   featured: boolean;
   published: boolean;
   sortOrder?: number;
+  tags?: string[];
 }
 
 export interface ArtistProfile {

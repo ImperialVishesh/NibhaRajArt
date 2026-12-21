@@ -33,8 +33,24 @@ interface PaintingDoc extends Document {
   published: boolean;
   sortOrder: number;
   likes?: number;
+  tags?: string[];
   createdAt: Date;
   updatedAt: Date;
+}
+
+export function normalizeTags(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const item of raw) {
+    if (typeof item !== "string") continue;
+    const cleaned = item.trim().replace(/^#+/, "").toLowerCase();
+    if (!cleaned || seen.has(cleaned)) continue;
+    seen.add(cleaned);
+    result.push(cleaned);
+    if (result.length >= 15) break;
+  }
+  return result;
 }
 
 function serializePainting(doc: WithId<PaintingDoc>): Painting {
@@ -58,6 +74,7 @@ function serializePainting(doc: WithId<PaintingDoc>): Painting {
     published: doc.published !== false,
     sortOrder: typeof doc.sortOrder === "number" ? doc.sortOrder : 0,
     likes: typeof doc.likes === "number" && doc.likes > 0 ? doc.likes : 0,
+    tags: normalizeTags(doc.tags),
     createdAt:
       doc.createdAt instanceof Date
         ? doc.createdAt.toISOString()
@@ -232,6 +249,7 @@ export async function createPainting(input: PaintingInput): Promise<Painting> {
     featured: Boolean(input.featured),
     published: input.published !== false,
     sortOrder: typeof input.sortOrder === "number" ? input.sortOrder : 0,
+    tags: normalizeTags(input.tags),
     createdAt: now,
     updatedAt: now,
   };
@@ -309,6 +327,9 @@ export async function updatePainting(
   }
   if (typeof updates.sortOrder === "number") {
     nextFields.sortOrder = updates.sortOrder;
+  }
+  if (Array.isArray(updates.tags)) {
+    nextFields.tags = normalizeTags(updates.tags);
   }
   if (typeof updates.imageWidth === "number" && updates.imageWidth > 0) {
     nextFields.imageWidth = updates.imageWidth;

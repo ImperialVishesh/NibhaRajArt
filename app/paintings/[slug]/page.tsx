@@ -227,6 +227,20 @@ export default async function PaintingDetailPage({
               </div>
             )}
 
+            {painting.tags && painting.tags.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {painting.tags.map((tag) => (
+                  <Link
+                    key={tag}
+                    href={`/?q=${encodeURIComponent(tag)}#catalogue`}
+                    className="rounded-full border border-border bg-surface/60 px-3 py-1 text-xs font-medium text-muted transition-colors hover:border-foreground hover:text-foreground"
+                  >
+                    #{tag}
+                  </Link>
+                ))}
+              </div>
+            )}
+
             <div className="grid gap-3 rounded-2xl border border-border bg-surface/50 p-4 text-xs text-muted sm:grid-cols-2">
               <div className="flex items-start gap-2.5">
                 <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-accent" />

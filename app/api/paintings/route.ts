@@ -97,6 +97,7 @@ export async function POST(request: Request) {
       featured: Boolean(body.featured),
       published: body.published !== false,
       sortOrder: typeof body.sortOrder === "number" ? body.sortOrder : 0,
+      tags: Array.isArray(body.tags) ? body.tags : [],
     });
 
     revalidatePath("/");
