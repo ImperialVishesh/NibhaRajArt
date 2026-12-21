@@ -118,31 +118,33 @@ function GalleryCatalogueSection({
     );
     if (!hasUrlFilter && !hasRestoredRef.current) {
       hasRestoredRef.current = true;
-      try {
-        const raw = window.sessionStorage.getItem("nibha_gallery_filters");
-        if (raw) {
-          const saved = JSON.parse(raw) as {
-            selectedSeries?: string;
-            availabilityFilter?: "all" | "available";
-            mediumParam?: string;
-            newestOnly?: boolean;
-            searchQuery?: string;
-          };
-          if (saved.selectedSeries) setSelectedSeries(saved.selectedSeries);
-          if (saved.availabilityFilter)
-            setAvailabilityFilter(saved.availabilityFilter);
-          if (typeof saved.mediumParam === "string")
-            setMediumParam(saved.mediumParam);
-          if (typeof saved.newestOnly === "boolean")
-            setNewestOnly(saved.newestOnly);
-          if (typeof saved.searchQuery === "string") {
-            setSearchQuery(saved.searchQuery);
-            if (saved.searchQuery.trim()) setSearchExpanded(true);
+      queueMicrotask(() => {
+        try {
+          const raw = window.sessionStorage.getItem("nibha_gallery_filters");
+          if (raw) {
+            const saved = JSON.parse(raw) as {
+              selectedSeries?: string;
+              availabilityFilter?: "all" | "available";
+              mediumParam?: string;
+              newestOnly?: boolean;
+              searchQuery?: string;
+            };
+            if (saved.selectedSeries) setSelectedSeries(saved.selectedSeries);
+            if (saved.availabilityFilter)
+              setAvailabilityFilter(saved.availabilityFilter);
+            if (typeof saved.mediumParam === "string")
+              setMediumParam(saved.mediumParam);
+            if (typeof saved.newestOnly === "boolean")
+              setNewestOnly(saved.newestOnly);
+            if (typeof saved.searchQuery === "string") {
+              setSearchQuery(saved.searchQuery);
+              if (saved.searchQuery.trim()) setSearchExpanded(true);
+            }
           }
+        } catch {
+          // ignore storage errors
         }
-      } catch {
-        // ignore storage errors
-      }
+      });
     }
   }, [initialFilters]);
 
