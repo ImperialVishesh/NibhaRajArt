@@ -2,12 +2,12 @@ import type { ArtistProfile, Painting } from "./types";
 
 export const DEFAULT_ARTIST_PROFILE: ArtistProfile = {
   artistName: "Nibha Raj",
-  tagline: "Contemporary Oil, Pigment & Botanical Studies",
+  tagline: "Fine Art, Ink Illustration, Mandalas & Custom Murals",
   location: "Patna, Bihar, India",
   statement:
-    "My paintings linger in the threshold between memory and landscape—where mineral earth pigments, monsoon light, and botanical stillness settle onto raw linen.",
+    "For me, art is an honest conversation between feeling and patience—sometimes soft and atmospheric in watercolor or pastel, and other times bold, raw, and etched in black ink.",
   biography:
-    "Nibha Raj works primarily with oil, natural ochre, and layered glazing on hand-stretched linen and archival cotton paper. Drawing from architectural quietude, seasonal shifts, and intimate botanical forms, her practice investigates how warmth, shadow, and tactile surface carry emotional resonance across space.",
+    "I am a visual artist creating across watercolor, oils, soft pastels, sketching, and fine line art. Looking through my sketchbooks and canvases, you will find two worlds meeting on the same surface: peaceful botanicals, glowing moons, and intricate mandalas alongside raw human emotion, surreal ink studies, and textured leaf prints. Deeply inspired by nature and Indian folk traditions like Madhubani painting, my work moves from intimate cross-hatched portraits and scribble art to large-scale wall murals and custom commissions—created by hand to feel personal, tactile, and alive.",
   exhibitions: [
     "2025 — Stillness in Ochre (Solo Preview), Studio Archive",
     "2024 — Thresholds of Light, Contemporary Paper & Linen Group Show",
