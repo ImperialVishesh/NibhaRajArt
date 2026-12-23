@@ -40,15 +40,11 @@ export default async function StudioLoginPage({
 
         <div className="rounded-3xl border border-border bg-surface-elevated p-8 shadow-[0_20px_50px_rgba(26,24,22,0.06)]">
           <div className="mb-6 space-y-1.5">
-            <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-muted">
-              Supabase Protected Workspace
-            </p>
             <h1 className="font-serif text-3xl font-medium text-foreground">
               Artist Studio Sign In
             </h1>
             <p className="text-xs leading-relaxed text-muted">
-              Upload new paintings to Vercel Blob, organize series in MongoDB,
-              and reply to collector inquiries.
+              Admin access only. Sign in to manage the studio.
             </p>
           </div>
 

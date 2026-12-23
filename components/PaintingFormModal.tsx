@@ -718,7 +718,10 @@ export function PaintingFormModal({
                   onChange={(e) => setPublished(e.target.checked)}
                   className="h-4 w-4 rounded border-border accent-accent"
                 />
-                <span>Published in Public Gallery</span>
+                <span>
+                  Published in Public Gallery (uncheck to keep Private for admin
+                  only)
+                </span>
               </label>
             </div>
 
