@@ -13,6 +13,7 @@ async function ensureIndexes(db: Db): Promise<void> {
       .collection("paintings")
       .createIndex({ published: 1, featured: -1, sortOrder: 1, createdAt: -1 }),
     db.collection("paintings").createIndex({ series: 1 }),
+    db.collection("paintings").createIndex({ tags: 1 }),
     db.collection("inquiries").createIndex({ createdAt: -1 }),
     db.collection("visitors").createIndex({ visitorId: 1 }, { unique: true }),
     db.collection("visitors").createIndex({ firstSeenAt: -1 }),

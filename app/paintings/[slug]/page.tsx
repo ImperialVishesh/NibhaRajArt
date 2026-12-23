@@ -2,8 +2,8 @@ import { cookies } from "next/headers";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { notFound } from "next/navigation";
-import { ShieldCheck, Truck } from "lucide-react";
+import { notFound, redirect } from "next/navigation";
+import { ShieldCheck } from "lucide-react";
 import { BackToGalleryButton } from "@/components/BackToGalleryButton";
 import { DividedPaintingDetails } from "@/components/DividedPaintingDetails";
 import { InquiryForm } from "@/components/InquiryForm";
@@ -14,6 +14,7 @@ import {
   formatDimensions,
   formatPrice,
 } from "@/lib/format";
+import { getArtworkHref, isPhotographyArtwork } from "@/lib/categories";
 import { getSiteUrl } from "@/lib/env";
 import { getLikedPaintingIds } from "@/lib/likes";
 import {
@@ -35,9 +36,12 @@ export async function generateMetadata({
   if (!painting) {
     return { title: "Artwork Not Found" };
   }
+  const isPhoto = isPhotographyArtwork(painting);
   const description =
     painting.description ||
-    `${painting.title} (${painting.year}) — ${painting.medium}, ${formatDimensions(painting.dimensions)}.`;
+    (isPhoto
+      ? `${painting.title} (${painting.year}) — ${painting.medium}.`
+      : `${painting.title} (${painting.year}) — ${painting.medium}, ${formatDimensions(painting.dimensions)}.`);
   return {
     title: painting.title,
     description,
@@ -80,9 +84,14 @@ export default async function PaintingDetailPage({
     notFound();
   }
 
+  if (isPhotographyArtwork(rawPainting)) {
+    redirect(`/photographs/${rawPainting.slug}`);
+  }
+
   const painting = protectPublicPainting(rawPainting);
   const initialLiked = likedIds.includes(painting.id);
 
+  const isPhoto = isPhotographyArtwork(painting);
   const availability = AVAILABILITY_META[painting.availability];
   const related = paintings
     .filter((item) => item.id !== painting.id && item.series === painting.series)
@@ -190,14 +199,16 @@ export default async function PaintingDetailPage({
                   {painting.medium}
                 </dd>
               </div>
-              <div>
-                <dt className="text-xs uppercase tracking-[0.14em] text-muted">
-                  Dimensions
-                </dt>
-                <dd className="mt-1 font-medium text-foreground">
-                  {formatDimensions(painting.dimensions)}
-                </dd>
-              </div>
+              {!isPhoto && (
+                <div>
+                  <dt className="text-xs uppercase tracking-[0.14em] text-muted">
+                    Dimensions
+                  </dt>
+                  <dd className="mt-1 font-medium text-foreground">
+                    {formatDimensions(painting.dimensions)}
+                  </dd>
+                </div>
+              )}
               <div>
                 <dt className="text-xs uppercase tracking-[0.14em] text-muted">
                   Series
@@ -227,18 +238,27 @@ export default async function PaintingDetailPage({
               </div>
             )}
 
-            <div className="grid gap-3 rounded-2xl border border-border bg-surface/50 p-4 text-xs text-muted sm:grid-cols-2">
+            {painting.tags && painting.tags.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {painting.tags.map((tag) => (
+                  <Link
+                    key={tag}
+                    href={`/?q=${encodeURIComponent(tag)}#catalogue`}
+                    className="rounded-full border border-border bg-surface/60 px-3 py-1 text-xs font-medium text-muted transition-colors hover:border-foreground hover:text-foreground"
+                  >
+                    #{tag}
+                  </Link>
+                ))}
+              </div>
+            )}
+
+            <div className="rounded-2xl border border-border bg-surface/50 p-4 text-xs text-muted">
               <div className="flex items-start gap-2.5">
                 <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
                 <span>
-                  Signed by {profile.artistName} with Certificate of
-                  Authenticity.
-                </span>
-              </div>
-              <div className="flex items-start gap-2.5">
-                <Truck className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
-                <span>
-                  Museum-grade crating &amp; insured worldwide shipping.
+                  {isPhoto
+                    ? `Original photograph by ${profile.artistName}.`
+                    : `Signed by ${profile.artistName} with Certificate of Authenticity.`}
                 </span>
               </div>
             </div>
@@ -283,7 +303,7 @@ export default async function PaintingDetailPage({
               {related.map((item) => (
                 <Link
                   key={item.id}
-                  href={`/paintings/${item.slug}`}
+                  href={getArtworkHref(item)}
                   className="group rounded-2xl border border-border bg-surface-elevated p-3.5 transition-shadow hover:shadow-md"
                 >
                   <div className="relative aspect-[4/5] w-full overflow-hidden rounded-xl bg-surface">

@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import type { ArtistProfile } from "@/lib/types";
 
 interface SiteFooterProps {
@@ -6,6 +9,7 @@ interface SiteFooterProps {
 }
 
 export function SiteFooter({ profile }: SiteFooterProps) {
+  const pathname = usePathname();
   return (
     <footer className="mt-auto border-t border-border bg-surface/50">
       <div className="mx-auto flex max-w-7xl flex-col gap-8 px-6 py-12 lg:flex-row lg:items-end lg:justify-between lg:px-10">
@@ -18,12 +22,20 @@ export function SiteFooter({ profile }: SiteFooterProps) {
           </p>
           <p className="text-xs text-muted">
             All original artworks &copy; {new Date().getFullYear()}{" "}
-            {profile.artistName}. Worldwide archival shipping available.
+            {profile.artistName}. All rights reserved.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-6 text-xs uppercase tracking-[0.18em] text-muted">
-          <Link href="/" className="transition-colors hover:text-foreground">
+          <Link
+            href="/"
+            onClick={() => {
+              if (pathname === "/") {
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }
+            }}
+            className="transition-colors hover:text-foreground"
+          >
             Works
           </Link>
           <Link href="/about" className="transition-colors hover:text-foreground">

@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { getArtworkHref } from "@/lib/categories";
 import { getSiteUrl } from "@/lib/env";
 import { listPaintings } from "@/lib/paintings";
 
@@ -37,7 +38,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         : `${baseUrl}${painting.imageUrl}`;
 
       return {
-        url: `${baseUrl}/paintings/${painting.slug}`,
+        url: `${baseUrl}${getArtworkHref(painting)}`,
         lastModified: new Date(painting.updatedAt || painting.createdAt),
         changeFrequency: "monthly",
         priority: painting.featured ? 0.9 : 0.8,

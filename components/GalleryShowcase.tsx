@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import {
+  getArtworkHref,
   isDrawingArtwork,
   isPaintingArtwork,
   isPhotographyArtwork,
@@ -59,59 +60,6 @@ export function GalleryShowcase({
   initialLikedIds = [],
 }: GalleryShowcaseProps) {
   const filterKey = JSON.stringify(initialFilters ?? {});
-
-  return (
-    <div className="w-full">
-      {paintings.length > 0 && (
-        <GalleryWallExperience
-          paintings={paintings}
-          profile={profile}
-          onExploreGrid={() =>
-            document
-              .getElementById("catalogue")
-              ?.scrollIntoView({ behavior: "smooth" })
-          }
-        />
-      )}
-
-      <GalleryCatalogueSection
-        key={filterKey}
-        paintings={paintings}
-        profile={profile}
-        usingSampleData={usingSampleData}
-        initialFilters={initialFilters}
-        isAdmin={isAdmin}
-        referenceNowMs={referenceNowMs}
-        initialLikedIds={initialLikedIds}
-      />
-    </div>
-  );
-}
-
-function GalleryCatalogueSection({
-  paintings,
-  profile,
-  usingSampleData,
-  initialFilters,
-  isAdmin = false,
-  referenceNowMs = 0,
-  initialLikedIds = [],
-}: GalleryShowcaseProps) {
-  const [selectedSeries, setSelectedSeries] = useState<string>(
-    initialFilters?.series || "All"
-  );
-  const [availabilityFilter, setAvailabilityFilter] = useState<
-    "all" | "available"
-  >(initialFilters?.availability === "available" ? "available" : "all");
-  const [mediumParam, setMediumParam] = useState<string>(
-    initialFilters?.medium?.toLowerCase() || ""
-  );
-  const [newestOnly, setNewestOnly] = useState<boolean>(
-    initialFilters?.sort === "newest"
-  );
-  const [mostLiked, setMostLiked] = useState<boolean>(
-    initialFilters?.sort === "most_liked"
-  );
   const [likedIds, setLikedIds] = useState<Set<string>>(
     () => new Set(initialLikedIds)
   );
@@ -135,6 +83,103 @@ function GalleryCatalogueSection({
     },
     []
   );
+
+  // Keep likes in sync when returning via browser Back / Next.js Router Cache
+  useEffect(() => {
+    let active = true;
+    const syncLikes = async () => {
+      try {
+        const res = await fetch("/api/paintings/likes", { cache: "no-store" });
+        if (!res.ok || !active) return;
+        const data = (await res.json()) as {
+          likedIds?: string[];
+          likesById?: Record<string, number>;
+        };
+        if (!active) return;
+        if (Array.isArray(data.likedIds)) {
+          setLikedIds(new Set(data.likedIds));
+        }
+        if (data.likesById && typeof data.likesById === "object") {
+          setLikesById((prev) => ({ ...prev, ...data.likesById }));
+        }
+      } catch {
+        // ignore network errors
+      }
+    };
+
+    void syncLikes();
+    window.addEventListener("pageshow", syncLikes);
+    return () => {
+      active = false;
+      window.removeEventListener("pageshow", syncLikes);
+    };
+  }, []);
+
+  return (
+    <div className="w-full">
+      {paintings.length > 0 && (
+        <GalleryWallExperience
+          paintings={paintings}
+          profile={profile}
+          likedIds={likedIds}
+          likesById={likesById}
+          onLikeChange={handleLikeChange}
+          onExploreGrid={() =>
+            document
+              .getElementById("catalogue")
+              ?.scrollIntoView({ behavior: "smooth" })
+          }
+        />
+      )}
+
+      <GalleryCatalogueSection
+        key={filterKey}
+        paintings={paintings}
+        profile={profile}
+        usingSampleData={usingSampleData}
+        initialFilters={initialFilters}
+        isAdmin={isAdmin}
+        referenceNowMs={referenceNowMs}
+        likedIds={likedIds}
+        likesById={likesById}
+        onLikeChange={handleLikeChange}
+      />
+    </div>
+  );
+}
+
+interface GalleryCatalogueSectionProps extends GalleryShowcaseProps {
+  likedIds: Set<string>;
+  likesById: Record<string, number>;
+  onLikeChange: (paintingId: string, liked: boolean, likes: number) => void;
+}
+
+function GalleryCatalogueSection({
+  paintings,
+  profile,
+  usingSampleData,
+  initialFilters,
+  isAdmin = false,
+  referenceNowMs = 0,
+  likedIds,
+  likesById,
+  onLikeChange: handleLikeChange,
+}: GalleryCatalogueSectionProps) {
+  const [selectedSeries, setSelectedSeries] = useState<string>(
+    initialFilters?.series || "All"
+  );
+  const [availabilityFilter, setAvailabilityFilter] = useState<
+    "all" | "available"
+  >(initialFilters?.availability === "available" ? "available" : "all");
+  const [mediumParam, setMediumParam] = useState<string>(
+    initialFilters?.medium?.toLowerCase() || ""
+  );
+  const [newestOnly, setNewestOnly] = useState<boolean>(
+    initialFilters?.sort === "newest"
+  );
+  const [mostLiked, setMostLiked] = useState<boolean>(
+    initialFilters?.sort === "most_liked"
+  );
   const [searchQuery, setSearchQuery] = useState(initialFilters?.q || "");
   const [searchExpanded, setSearchExpanded] = useState(
     Boolean(initialFilters?.q)
@@ -146,17 +191,24 @@ function GalleryCatalogueSection({
   useEffect(() => {
     const hasUrlFilter = Boolean(
       initialFilters?.sort ||
-        initialFilters?.series ||
-        initialFilters?.medium ||
-        initialFilters?.availability ||
-        initialFilters?.featuredOnly ||
-        initialFilters?.q
+      initialFilters?.series ||
+      initialFilters?.medium ||
+      initialFilters?.availability ||
+      initialFilters?.featuredOnly ||
+      initialFilters?.q
     );
     if (!hasUrlFilter && !hasRestoredRef.current) {
       hasRestoredRef.current = true;
       queueMicrotask(() => {
         try {
-          const raw = window.sessionStorage.getItem("nibha_gallery_filters");
+          const cookieMatch = document.cookie
+            .split("; ")
+            .find((row) => row.startsWith("nra_filters="));
+          const cookieRaw = cookieMatch
+            ? decodeURIComponent(cookieMatch.slice("nra_filters=".length))
+            : null;
+          const raw =
+            window.sessionStorage.getItem("nibha_gallery_filters") || cookieRaw;
           if (raw) {
             const saved = JSON.parse(raw) as {
               selectedSeries?: string;
@@ -189,17 +241,16 @@ function GalleryCatalogueSection({
 
   useEffect(() => {
     try {
-      window.sessionStorage.setItem(
-        "nibha_gallery_filters",
-        JSON.stringify({
-          selectedSeries,
-          availabilityFilter,
-          mediumParam,
-          newestOnly,
-          mostLiked,
-          searchQuery,
-        })
-      );
+      const serialized = JSON.stringify({
+        selectedSeries,
+        availabilityFilter,
+        mediumParam,
+        newestOnly,
+        mostLiked,
+        searchQuery,
+      });
+      window.sessionStorage.setItem("nibha_gallery_filters", serialized);
+      document.cookie = `nra_filters=${encodeURIComponent(serialized)}; path=/; max-age=604800; SameSite=Lax`;
     } catch {
       // ignore storage errors
     }
@@ -258,16 +309,20 @@ function GalleryCatalogueSection({
         return false;
       }
       if (q) {
+        const normalizedQ = q.replace(/^#+/, "");
         const haystack = [
           painting.title,
           painting.medium,
           painting.series,
           String(painting.year),
           painting.description,
+          ...(painting.tags ?? []),
         ]
           .join(" ")
           .toLowerCase();
-        if (!haystack.includes(q)) return false;
+        if (!haystack.includes(q) && !haystack.includes(normalizedQ)) {
+          return false;
+        }
       }
       return true;
     });
@@ -321,11 +376,11 @@ function GalleryCatalogueSection({
   useEffect(() => {
     const hasFilterParam = Boolean(
       initialFilters?.sort ||
-        initialFilters?.series ||
-        initialFilters?.medium ||
-        initialFilters?.availability ||
-        initialFilters?.featuredOnly ||
-        initialFilters?.q
+      initialFilters?.series ||
+      initialFilters?.medium ||
+      initialFilters?.availability ||
+      initialFilters?.featuredOnly ||
+      initialFilters?.q
     );
     if (!hasFilterParam) return;
     document
@@ -374,22 +429,22 @@ function GalleryCatalogueSection({
           <section className="grid items-center gap-10 border-b border-border pb-16 lg:grid-cols-12 lg:gap-14">
             <div className="space-y-6 lg:col-span-6">
               <div className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3.5 py-1 text-[11px] font-medium uppercase tracking-[0.22em] text-muted">
-                <span>Featured Work</span>
+                <span>{profile.artistName}</span>
                 <span className="h-1 w-1 rounded-full bg-accent" />
-                <span>{featuredPainting.series}</span>
+                <span>Fine Art Studio</span>
               </div>
 
               <h1 className="font-serif text-4xl font-medium leading-[1.08] tracking-tight text-foreground sm:text-5xl lg:text-6xl">
-                {profile.tagline}
+                Quiet Moments &amp; Bold Lines on Paper and Canvas
               </h1>
 
               <p className="max-w-xl text-base leading-relaxed text-muted sm:text-lg">
-                {profile.statement}
+                From expressive ink drawings, sketching, line art, scribble art, mandalas, and Zentangle to layered watercolors, oils, acrylics, soft pastels, portraiture, botanical studies, leaf prints, Madhubani art, wall murals, and many more—discover original pieces made by hand and open for commission.
               </p>
 
               <div className="flex flex-wrap items-center gap-4 pt-2">
                 <Link
-                  href={`/paintings/${featuredPainting.slug}`}
+                  href={getArtworkHref(featuredPainting)}
                   className="inline-flex items-center gap-2.5 rounded-full bg-foreground px-6 py-3 text-xs font-medium uppercase tracking-[0.18em] text-background transition-colors hover:bg-accent"
                 >
                   Explore &ldquo;{featuredPainting.title}&rdquo;
@@ -406,9 +461,12 @@ function GalleryCatalogueSection({
 
             <div className="lg:col-span-6">
               <Link
-                href={`/paintings/${featuredPainting.slug}`}
+                href={getArtworkHref(featuredPainting)}
                 className="group block rounded-2xl border border-border bg-surface-elevated p-4 shadow-[0_20px_50px_rgba(26,24,22,0.06)] transition-transform duration-500 hover:-translate-y-1 sm:p-6"
               >
+                <p className="mb-3 text-xs font-semibold uppercase tracking-[0.22em] text-accent">
+                  Featured Work &middot; {featuredPainting.series}
+                </p>
                 <div
                   className="relative w-full overflow-hidden rounded-lg bg-surface"
                   style={{
@@ -431,9 +489,11 @@ function GalleryCatalogueSection({
                       {featuredPainting.title}
                     </h2>
                     <p className="text-xs text-muted">
-                      {featuredPainting.medium} &middot;{" "}
-                      {formatDimensions(featuredPainting.dimensions)} &middot;{" "}
-                      {featuredPainting.year}
+                      {featuredPainting.medium}
+                      {!isPhotographyArtwork(featuredPainting) && (
+                        <> &middot; {formatDimensions(featuredPainting.dimensions)}</>
+                      )}{" "}
+                      &middot; {featuredPainting.year}
                     </p>
                   </div>
                   <span className="text-xs font-medium uppercase tracking-[0.14em] text-foreground">
@@ -469,14 +529,13 @@ function GalleryCatalogueSection({
                   setNewestOnly(false);
                   setMostLiked(false);
                 }}
-                className={`rounded-full px-4 py-1.5 text-xs font-medium tracking-[0.12em] uppercase transition-colors ${
-                  !newestOnly &&
+                className={`rounded-full px-4 py-1.5 text-xs font-medium tracking-[0.12em] uppercase transition-colors ${!newestOnly &&
                   !mostLiked &&
                   !mediumParam &&
                   selectedSeries === "All"
-                    ? "bg-foreground text-background"
-                    : "border border-border bg-surface/50 text-muted hover:border-foreground hover:text-foreground"
-                }`}
+                  ? "bg-foreground text-background"
+                  : "border border-border bg-surface/50 text-muted hover:border-foreground hover:text-foreground"
+                  }`}
               >
                 All
               </button>
@@ -488,11 +547,10 @@ function GalleryCatalogueSection({
                   setSelectedSeries("All");
                   setMediumParam("");
                 }}
-                className={`rounded-full px-4 py-1.5 text-xs font-medium tracking-[0.12em] uppercase transition-colors ${
-                  newestOnly
-                    ? "bg-foreground text-background"
-                    : "border border-border bg-surface/50 text-muted hover:border-foreground hover:text-foreground"
-                }`}
+                className={`rounded-full px-4 py-1.5 text-xs font-medium tracking-[0.12em] uppercase transition-colors ${newestOnly
+                  ? "bg-foreground text-background"
+                  : "border border-border bg-surface/50 text-muted hover:border-foreground hover:text-foreground"
+                  }`}
               >
                 New Arrivals
               </button>
@@ -504,11 +562,10 @@ function GalleryCatalogueSection({
                   setSelectedSeries("All");
                   setMediumParam("");
                 }}
-                className={`rounded-full px-4 py-1.5 text-xs font-medium tracking-[0.12em] uppercase transition-colors ${
-                  mostLiked
-                    ? "bg-foreground text-background"
-                    : "border border-border bg-surface/50 text-muted hover:border-foreground hover:text-foreground"
-                }`}
+                className={`rounded-full px-4 py-1.5 text-xs font-medium tracking-[0.12em] uppercase transition-colors ${mostLiked
+                  ? "bg-foreground text-background"
+                  : "border border-border bg-surface/50 text-muted hover:border-foreground hover:text-foreground"
+                  }`}
               >
                 Most Liked
               </button>
@@ -520,14 +577,13 @@ function GalleryCatalogueSection({
                   setNewestOnly(false);
                   setMostLiked(false);
                 }}
-                className={`rounded-full px-4 py-1.5 text-xs font-medium tracking-[0.12em] uppercase transition-colors ${
-                  !newestOnly &&
+                className={`rounded-full px-4 py-1.5 text-xs font-medium tracking-[0.12em] uppercase transition-colors ${!newestOnly &&
                   !mostLiked &&
                   !mediumParam &&
                   selectedSeries === "Commissions"
-                    ? "bg-foreground text-background"
-                    : "border border-border bg-surface/50 text-muted hover:border-foreground hover:text-foreground"
-                }`}
+                  ? "bg-foreground text-background"
+                  : "border border-border bg-surface/50 text-muted hover:border-foreground hover:text-foreground"
+                  }`}
               >
                 Commissions
               </button>
@@ -547,11 +603,10 @@ function GalleryCatalogueSection({
                       setNewestOnly(false);
                       setMostLiked(false);
                     }}
-                    className={`rounded-full px-4 py-1.5 text-xs font-medium tracking-[0.12em] uppercase transition-colors ${
-                      active
-                        ? "bg-foreground text-background"
-                        : "border border-border bg-surface/50 text-muted hover:border-foreground hover:text-foreground"
-                    }`}
+                    className={`rounded-full px-4 py-1.5 text-xs font-medium tracking-[0.12em] uppercase transition-colors ${active
+                      ? "bg-foreground text-background"
+                      : "border border-border bg-surface/50 text-muted hover:border-foreground hover:text-foreground"
+                      }`}
                   >
                     {series}
                   </button>
@@ -564,22 +619,20 @@ function GalleryCatalogueSection({
                 <button
                   type="button"
                   onClick={() => setAvailabilityFilter("all")}
-                  className={`rounded-full px-3.5 py-1.5 font-medium transition-colors ${
-                    availabilityFilter === "all"
-                      ? "bg-surface-elevated text-foreground shadow-xs"
-                      : "text-muted hover:text-foreground"
-                  }`}
+                  className={`rounded-full px-3.5 py-1.5 font-medium transition-colors ${availabilityFilter === "all"
+                    ? "bg-surface-elevated text-foreground shadow-xs"
+                    : "text-muted hover:text-foreground"
+                    }`}
                 >
                   All Works
                 </button>
                 <button
                   type="button"
                   onClick={() => setAvailabilityFilter("available")}
-                  className={`rounded-full px-3.5 py-1.5 font-medium transition-colors ${
-                    availabilityFilter === "available"
-                      ? "bg-surface-elevated text-foreground shadow-xs"
-                      : "text-muted hover:text-foreground"
-                  }`}
+                  className={`rounded-full px-3.5 py-1.5 font-medium transition-colors ${availabilityFilter === "available"
+                    ? "bg-surface-elevated text-foreground shadow-xs"
+                    : "text-muted hover:text-foreground"
+                    }`}
                 >
                   Available
                 </button>
@@ -610,7 +663,7 @@ function GalleryCatalogueSection({
                           setSearchExpanded(false);
                         }
                       }}
-                      placeholder="Search title, medium, year..."
+                      placeholder="Search title, medium, tags, year..."
                       className="w-full rounded-full border border-border bg-surface-elevated py-2 pl-9 pr-4 text-xs text-foreground outline-none transition-colors focus:border-accent"
                     />
                   </div>
@@ -686,7 +739,7 @@ function GalleryCatalogueSection({
                   >
                     <div className="group relative overflow-hidden rounded-xl bg-surface">
                       <Link
-                        href={`/paintings/${painting.slug}`}
+                        href={getArtworkHref(painting)}
                         className="block"
                         style={{
                           aspectRatio: `${painting.imageWidth} / ${painting.imageHeight}`,
@@ -714,7 +767,7 @@ function GalleryCatalogueSection({
                     <div className="px-1.5 pb-1 pt-4">
                       <div className="flex items-start justify-between gap-3">
                         <Link
-                          href={`/paintings/${painting.slug}`}
+                          href={getArtworkHref(painting)}
                           className="font-serif text-2xl font-medium leading-snug text-foreground transition-colors hover:text-accent"
                         >
                           {painting.title}
@@ -725,9 +778,29 @@ function GalleryCatalogueSection({
                       </div>
 
                       <p className="mt-1 text-xs text-muted">
-                        {painting.medium} &middot;{" "}
-                        {formatDimensions(painting.dimensions)}
+                        {painting.medium}
+                        {!isPhotographyArtwork(painting) && (
+                          <> &middot; {formatDimensions(painting.dimensions)}</>
+                        )}
                       </p>
+
+                      {painting.tags && painting.tags.length > 0 && (
+                        <div className="mt-2.5 flex flex-wrap gap-1.5">
+                          {painting.tags.slice(0, 3).map((tag) => (
+                            <button
+                              key={tag}
+                              type="button"
+                              onClick={() => {
+                                setSearchExpanded(true);
+                                setSearchQuery(tag);
+                              }}
+                              className="rounded-full border border-border/80 bg-surface/60 px-2 py-0.5 text-[10px] font-medium text-muted transition-colors hover:border-foreground hover:text-foreground"
+                            >
+                              #{tag}
+                            </button>
+                          ))}
+                        </div>
+                      )}
 
                       <div className="mt-3 flex items-center justify-between gap-2 border-t border-border/60 pt-3 text-xs">
                         <span className="inline-flex items-center gap-1.5 text-muted">
@@ -828,16 +901,17 @@ function GalleryCatalogueSection({
                   {activeLightbox.title}
                 </h2>
                 <p className="text-sm text-muted">
-                  {activeLightbox.medium} &middot;{" "}
-                  {formatDimensions(activeLightbox.dimensions)}
+                  {activeLightbox.medium}
+                  {!isPhotographyArtwork(activeLightbox) && (
+                    <> &middot; {formatDimensions(activeLightbox.dimensions)}</>
+                  )}
                 </p>
 
                 <div className="flex flex-wrap items-center gap-3">
                   <div className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-1 text-xs">
                     <span
-                      className={`h-2 w-2 rounded-full ${
-                        AVAILABILITY_META[activeLightbox.availability].dotClass
-                      }`}
+                      className={`h-2 w-2 rounded-full ${AVAILABILITY_META[activeLightbox.availability].dotClass
+                        }`}
                     />
                     <span>
                       {AVAILABILITY_META[activeLightbox.availability].label}
@@ -871,14 +945,16 @@ function GalleryCatalogueSection({
 
               <div className="mt-8 flex flex-col gap-3 border-t border-border pt-6">
                 <Link
-                  href={`/paintings/${activeLightbox.slug}`}
+                  href={getArtworkHref(activeLightbox)}
                   className="inline-flex items-center justify-center gap-2 rounded-full bg-foreground px-5 py-3 text-xs font-medium uppercase tracking-[0.16em] text-background transition-colors hover:bg-accent"
                 >
-                  View Full Artwork Page
+                  {isPhotographyArtwork(activeLightbox)
+                    ? "View Full Photograph Page"
+                    : "View Full Artwork Page"}
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
                 <Link
-                  href={`/paintings/${activeLightbox.slug}#inquire`}
+                  href={`${getArtworkHref(activeLightbox)}#inquire`}
                   className="inline-flex items-center justify-center rounded-full border border-border px-5 py-3 text-xs font-medium uppercase tracking-[0.16em] text-foreground transition-colors hover:border-foreground"
                 >
                   Inquire About This Piece

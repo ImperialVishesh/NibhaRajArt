@@ -1,4 +1,4 @@
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { getStudioAuth } from "@/lib/auth";
 import { isMongoConfigured } from "@/lib/env";
@@ -63,6 +63,7 @@ export async function PATCH(
       );
     }
 
+    revalidateTag("paintings", "max");
     revalidatePath("/");
     revalidatePath("/studio");
     revalidatePath(`/paintings/${updated.slug}`);
@@ -104,6 +105,7 @@ export async function DELETE(
       );
     }
 
+    revalidateTag("paintings", "max");
     revalidatePath("/");
     revalidatePath("/studio");
 

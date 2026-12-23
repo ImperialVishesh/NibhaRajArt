@@ -146,6 +146,8 @@ export function PaintingFormModal({
     painting?.availability ?? "not_for_sale"
   );
   const [description, setDescription] = useState(painting?.description ?? "");
+  const [tags, setTags] = useState<string[]>(painting?.tags ?? []);
+  const [tagInput, setTagInput] = useState("");
   const [featured, setFeatured] = useState(painting?.featured ?? false);
   const [published, setPublished] = useState(painting?.published ?? true);
 
@@ -245,6 +247,13 @@ export function PaintingFormModal({
         currency,
         availability,
         description: description.trim(),
+        tags: (() => {
+          const pending = tagInput
+            .split(",")
+            .map((t) => t.trim().replace(/^#+/, "").toLowerCase())
+            .filter(Boolean);
+          return Array.from(new Set([...tags, ...pending])).slice(0, 15);
+        })(),
         imageUrl: imageUrl.trim(),
         imagePathname,
         imageWidth,
@@ -614,6 +623,84 @@ export function PaintingFormModal({
               />
             </div>
 
+            <div>
+              <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.14em] text-muted">
+                Tags (Search Keywords)
+              </label>
+              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface-elevated px-3 py-2 focus-within:border-accent">
+                {tags.map((tag) => (
+                  <span
+                    key={tag}
+                    className="inline-flex items-center gap-1 rounded-full border border-border bg-surface px-2.5 py-0.5 text-xs text-foreground"
+                  >
+                    #{tag}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setTags((prev) => prev.filter((item) => item !== tag))
+                      }
+                      aria-label={`Remove tag ${tag}`}
+                      className="text-muted hover:text-foreground"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </span>
+                ))}
+                <input
+                  type="text"
+                  value={tagInput}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val.includes(",")) {
+                      const parts = val
+                        .split(",")
+                        .map((t) => t.trim().replace(/^#+/, "").toLowerCase())
+                        .filter(Boolean);
+                      if (parts.length > 0) {
+                        setTags((prev) =>
+                          Array.from(new Set([...prev, ...parts])).slice(0, 15)
+                        );
+                      }
+                      setTagInput("");
+                    } else {
+                      setTagInput(val);
+                    }
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      const cleaned = tagInput
+                        .trim()
+                        .replace(/^#+/, "")
+                        .toLowerCase();
+                      if (cleaned) {
+                        setTags((prev) =>
+                          Array.from(new Set([...prev, cleaned])).slice(0, 15)
+                        );
+                        setTagInput("");
+                      }
+                    } else if (
+                      e.key === "Backspace" &&
+                      !tagInput &&
+                      tags.length > 0
+                    ) {
+                      setTags((prev) => prev.slice(0, -1));
+                    }
+                  }}
+                  placeholder={
+                    tags.length === 0
+                      ? "e.g. monsoon, portrait, charcoal (press Enter or comma)"
+                      : "Add another tag..."
+                  }
+                  className="min-w-[180px] flex-1 bg-transparent py-0.5 text-sm outline-none"
+                />
+              </div>
+              <p className="mt-1 text-[11px] text-muted">
+                Up to 15 tags. Viewers can search your catalogue using these
+                tags.
+              </p>
+            </div>
+
             <div className="flex flex-wrap gap-6 pt-1 text-sm">
               <label className="inline-flex cursor-pointer items-center gap-2.5">
                 <input
@@ -631,7 +718,10 @@ export function PaintingFormModal({
                   onChange={(e) => setPublished(e.target.checked)}
                   className="h-4 w-4 rounded border-border accent-accent"
                 />
-                <span>Published in Public Gallery</span>
+                <span>
+                  Published in Public Gallery (uncheck to keep Private for admin
+                  only)
+                </span>
               </label>
             </div>
 

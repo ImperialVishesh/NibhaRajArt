@@ -1,4 +1,4 @@
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { getStudioAuth } from "@/lib/auth";
 import { isMongoConfigured } from "@/lib/env";
@@ -97,8 +97,10 @@ export async function POST(request: Request) {
       featured: Boolean(body.featured),
       published: body.published !== false,
       sortOrder: typeof body.sortOrder === "number" ? body.sortOrder : 0,
+      tags: Array.isArray(body.tags) ? body.tags : [],
     });
 
+    revalidateTag("paintings", "max");
     revalidatePath("/");
     revalidatePath("/studio");
 

@@ -7,3 +7,9 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## Lint Rule
+
+- Do not run `npx tsc --noEmit`, `npm run lint`, or `npm run build` after intermediate edits.
+- Run `npm run lint` **only when committing** changes.
+- Run `npm run build` **only before pushing or deploying** (it already runs TypeScript checking, so `npx tsc --noEmit` is unnecessary alongside it).

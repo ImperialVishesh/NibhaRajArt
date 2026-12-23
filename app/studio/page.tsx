@@ -12,6 +12,7 @@ import {
   getMonthlyDailyCategoryViews,
   getMonthlyVisitors,
   getNewVisitors7dCount,
+  getTotalVisitorsCount,
 } from "@/lib/visitors";
 
 export const dynamic = "force-dynamic";
@@ -117,6 +118,7 @@ export default async function StudioPage({
     inquiries,
     profile,
     newVisitors7d,
+    totalVisitors,
     monthlyVisitors,
     categoryViews,
   ] = await Promise.all([
@@ -124,6 +126,7 @@ export default async function StudioPage({
     listInquiries().catch(() => []),
     getArtistProfile(),
     getNewVisitors7dCount().catch(() => 0),
+    getTotalVisitorsCount().catch(() => 0),
     getMonthlyVisitors().catch(() => []),
     getMonthlyDailyCategoryViews().catch(() => []),
   ]);
@@ -137,6 +140,7 @@ export default async function StudioPage({
       userEmail={auth.user.email ?? "Artist"}
       usingSampleData={usingSampleData}
       newVisitors7d={newVisitors7d}
+      totalVisitors={totalVisitors}
       monthlyVisitors={monthlyVisitors}
       categoryViews={categoryViews}
       initialOpenNew={resolvedParams.action === "new"}

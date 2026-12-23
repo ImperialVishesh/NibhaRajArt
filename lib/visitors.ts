@@ -75,6 +75,13 @@ export async function getNewVisitors7dCount(): Promise<number> {
   });
 }
 
+export async function getTotalVisitorsCount(): Promise<number> {
+  if (!getBackendStatus().mongodbConfigured) return 0;
+
+  const db = await getDatabase();
+  return db.collection("visitors").countDocuments();
+}
+
 export async function getMonthlyVisitors(): Promise<MonthlyVisitorPoint[]> {
   if (!getBackendStatus().mongodbConfigured) return [];
 

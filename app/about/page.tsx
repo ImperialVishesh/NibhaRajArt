@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "About",
   description:
-    "Artist statement, biography, exhibitions, and studio practice of contemporary artist Nibha Raj.",
+    "Artist statement, biography, and studio practice of contemporary artist Nibha Raj.",
   alternates: {
     canonical: "/about",
   },
@@ -74,19 +74,6 @@ export default async function AboutPage() {
           </div>
 
           <aside className="space-y-8 lg:col-span-5">
-            <div className="rounded-2xl border border-border bg-surface/50 p-6 sm:p-8">
-              <h2 className="font-serif text-2xl font-medium text-foreground">
-                Selected Exhibitions
-              </h2>
-              <ul className="mt-5 space-y-4 border-t border-border pt-5 text-sm text-foreground/85">
-                {profile.exhibitions.map((item, idx) => (
-                  <li key={idx} className="leading-relaxed">
-                    {item}
-                  </li>
-                ))}
-              </ul>
-            </div>
-
             <div className="rounded-2xl border border-border bg-surface-elevated p-6 sm:p-8">
               <h2 className="font-serif text-2xl font-medium text-foreground">
                 Studio Contact

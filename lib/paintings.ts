@@ -1,5 +1,6 @@
 import { del } from "@vercel/blob";
 import { ObjectId, type Document, type WithId } from "mongodb";
+import { unstable_cache } from "next/cache";
 import { isBlobConfigured, isMongoConfigured } from "./env";
 import { getDatabase } from "./mongodb";
 import { SAMPLE_PAINTINGS } from "./sample-data";
@@ -33,8 +34,24 @@ interface PaintingDoc extends Document {
   published: boolean;
   sortOrder: number;
   likes?: number;
+  tags?: string[];
   createdAt: Date;
   updatedAt: Date;
+}
+
+export function normalizeTags(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const item of raw) {
+    if (typeof item !== "string") continue;
+    const cleaned = item.trim().replace(/^#+/, "").toLowerCase();
+    if (!cleaned || seen.has(cleaned)) continue;
+    seen.add(cleaned);
+    result.push(cleaned);
+    if (result.length >= 15) break;
+  }
+  return result;
 }
 
 function serializePainting(doc: WithId<PaintingDoc>): Painting {
@@ -58,6 +75,7 @@ function serializePainting(doc: WithId<PaintingDoc>): Painting {
     published: doc.published !== false,
     sortOrder: typeof doc.sortOrder === "number" ? doc.sortOrder : 0,
     likes: typeof doc.likes === "number" && doc.likes > 0 ? doc.likes : 0,
+    tags: normalizeTags(doc.tags),
     createdAt:
       doc.createdAt instanceof Date
         ? doc.createdAt.toISOString()
@@ -132,6 +150,23 @@ export function protectPublicPainting(painting: Painting): Painting {
   };
 }
 
+async function fetchPublicPaintingsFromDb(): Promise<Painting[]> {
+  const db = await getDatabase();
+  const docs = await db
+    .collection<PaintingDoc>("paintings")
+    .find({ published: true })
+    .sort({ featured: -1, sortOrder: 1, createdAt: -1 })
+    .toArray();
+
+  return docs.map(serializePainting).map(protectPublicPainting);
+}
+
+const getCachedPublicPaintings = unstable_cache(
+  fetchPublicPaintingsFromDb,
+  ["public-paintings"],
+  { tags: ["paintings"], revalidate: 300 }
+);
+
 export async function listPaintings(options?: {
   includeUnpublished?: boolean;
 }): Promise<PaintingsResult> {
@@ -146,19 +181,38 @@ export async function listPaintings(options?: {
   }
 
   try {
+    if (!options?.includeUnpublished) {
+      const paintings = await getCachedPublicPaintings();
+      const db = await getDatabase();
+      const likeDocs = await db
+        .collection<{ _id: ObjectId; likes?: number }>("paintings")
+        .find({ published: true }, { projection: { likes: 1 } })
+        .toArray();
+      const likesMap = new Map<string, number>();
+      for (const doc of likeDocs) {
+        likesMap.set(
+          doc._id.toHexString(),
+          typeof doc.likes === "number" && doc.likes > 0 ? doc.likes : 0
+        );
+      }
+      return {
+        paintings: paintings.map((p) => ({
+          ...p,
+          likes: likesMap.get(p.id) ?? p.likes ?? 0,
+        })),
+        usingSampleData: false,
+      };
+    }
+
     const db = await getDatabase();
-    const filter = options?.includeUnpublished ? {} : { published: true };
     const docs = await db
       .collection<PaintingDoc>("paintings")
-      .find(filter)
+      .find({})
       .sort({ featured: -1, sortOrder: 1, createdAt: -1 })
       .toArray();
 
-    const serialized = docs.map(serializePainting);
     return {
-      paintings: options?.includeUnpublished
-        ? serialized
-        : serialized.map(protectPublicPainting),
+      paintings: docs.map(serializePainting),
       usingSampleData: false,
     };
   } catch (err) {
@@ -232,6 +286,7 @@ export async function createPainting(input: PaintingInput): Promise<Painting> {
     featured: Boolean(input.featured),
     published: input.published !== false,
     sortOrder: typeof input.sortOrder === "number" ? input.sortOrder : 0,
+    tags: normalizeTags(input.tags),
     createdAt: now,
     updatedAt: now,
   };
@@ -309,6 +364,9 @@ export async function updatePainting(
   }
   if (typeof updates.sortOrder === "number") {
     nextFields.sortOrder = updates.sortOrder;
+  }
+  if (Array.isArray(updates.tags)) {
+    nextFields.tags = normalizeTags(updates.tags);
   }
   if (typeof updates.imageWidth === "number" && updates.imageWidth > 0) {
     nextFields.imageWidth = updates.imageWidth;

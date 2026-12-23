@@ -2,12 +2,12 @@ import type { ArtistProfile, Painting } from "./types";
 
 export const DEFAULT_ARTIST_PROFILE: ArtistProfile = {
   artistName: "Nibha Raj",
-  tagline: "Contemporary Oil, Pigment & Botanical Studies",
+  tagline: "Fine Art, Ink Illustration, Mandalas & Custom Murals",
   location: "Patna, Bihar, India",
   statement:
-    "My paintings linger in the threshold between memory and landscape—where mineral earth pigments, monsoon light, and botanical stillness settle onto raw linen.",
+    "For me, art is an honest conversation between feeling and patience—sometimes soft and atmospheric in watercolor or pastel, and other times bold, raw, and etched in black ink.",
   biography:
-    "Nibha Raj works primarily with oil, natural ochre, and layered glazing on hand-stretched linen and archival cotton paper. Drawing from architectural quietude, seasonal shifts, and intimate botanical forms, her practice investigates how warmth, shadow, and tactile surface carry emotional resonance across space.",
+    "I am a visual artist creating across watercolor, oils, soft pastels, sketching, and fine line art. Looking through my sketchbooks and canvases, you will find two worlds meeting on the same surface: peaceful botanicals, glowing moons, and intricate mandalas alongside raw human emotion, surreal ink studies, and textured leaf prints. Deeply inspired by nature and Indian folk traditions like Madhubani painting, my work moves from intimate cross-hatched portraits and scribble art to large-scale wall murals and custom commissions—created by hand to feel personal, tactile, and alive.",
   exhibitions: [
     "2025 — Stillness in Ochre (Solo Preview), Studio Archive",
     "2024 — Thresholds of Light, Contemporary Paper & Linen Group Show",
@@ -41,6 +41,7 @@ export const SAMPLE_PAINTINGS: Painting[] = [
     published: true,
     sortOrder: 1,
     likes: 0,
+    tags: ["monsoon", "ochre", "landscape"],
     createdAt: "2026-02-10T12:00:00.000Z",
     updatedAt: "2026-02-10T12:00:00.000Z",
   },
@@ -65,6 +66,7 @@ export const SAMPLE_PAINTINGS: Painting[] = [
     published: true,
     sortOrder: 2,
     likes: 0,
+    tags: ["botanical", "green", "study"],
     createdAt: "2026-01-28T12:00:00.000Z",
     updatedAt: "2026-01-28T12:00:00.000Z",
   },
@@ -89,6 +91,7 @@ export const SAMPLE_PAINTINGS: Painting[] = [
     published: true,
     sortOrder: 3,
     likes: 0,
+    tags: ["river", "water", "abstract"],
     createdAt: "2025-11-18T12:00:00.000Z",
     updatedAt: "2025-11-18T12:00:00.000Z",
   },
@@ -113,6 +116,7 @@ export const SAMPLE_PAINTINGS: Painting[] = [
     published: true,
     sortOrder: 4,
     likes: 0,
+    tags: ["terracotta", "warm", "minimal"],
     createdAt: "2025-10-04T12:00:00.000Z",
     updatedAt: "2025-10-04T12:00:00.000Z",
   },
@@ -137,6 +141,7 @@ export const SAMPLE_PAINTINGS: Painting[] = [
     published: true,
     sortOrder: 5,
     likes: 0,
+    tags: ["ink", "sketch", "paper"],
     createdAt: "2025-08-22T12:00:00.000Z",
     updatedAt: "2025-08-22T12:00:00.000Z",
   },
@@ -161,6 +166,7 @@ export const SAMPLE_PAINTINGS: Painting[] = [
     published: true,
     sortOrder: 6,
     likes: 0,
+    tags: ["dusk", "horizon", "evening"],
     createdAt: "2024-12-12T12:00:00.000Z",
     updatedAt: "2024-12-12T12:00:00.000Z",
   },

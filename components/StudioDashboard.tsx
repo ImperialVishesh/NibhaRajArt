@@ -7,11 +7,13 @@ import { useMemo, useState, type FormEvent } from "react";
 import {
   Camera,
   CheckCircle2,
+  Download,
   ExternalLink,
   Eye,
   EyeOff,
   Inbox,
   Loader2,
+  Lock,
   LogOut,
   MessageSquareText,
   Palette,
@@ -22,6 +24,7 @@ import {
   Trash2,
   UserCheck,
   UserPlus,
+  Users,
 } from "lucide-react";
 import {
   isDrawingArtwork,
@@ -58,6 +61,7 @@ interface StudioDashboardProps {
   userEmail: string;
   usingSampleData: boolean;
   newVisitors7d: number;
+  totalVisitors: number;
   monthlyVisitors: MonthlyVisitorPoint[];
   categoryViews: DailyCategoryViewPoint[];
   initialOpenNew?: boolean;
@@ -71,6 +75,7 @@ export function StudioDashboard({
   userEmail,
   usingSampleData,
   newVisitors7d,
+  totalVisitors,
   monthlyVisitors,
   categoryViews,
   initialOpenNew = false,
@@ -82,8 +87,14 @@ export function StudioDashboard({
   const [profile, setProfile] = useState<ArtistProfile>(initialProfile);
 
   const [activeTab, setActiveTab] = useState<
-    "paintings" | "inquiries" | "profile"
-  >("paintings");
+    | "all"
+    | "paintings"
+    | "drawings"
+    | "photography"
+    | "private"
+    | "inquiries"
+    | "profile"
+  >("all");
   const [modalOpen, setModalOpen] = useState(initialOpenNew);
   const [modalPostType, setModalPostType] = useState<"painting" | "photograph">(
     "painting"
@@ -98,9 +109,6 @@ export function StudioDashboard({
   const [location, setLocation] = useState(profile.location);
   const [statement, setStatement] = useState(profile.statement);
   const [biography, setBiography] = useState(profile.biography);
-  const [exhibitionsText, setExhibitionsText] = useState(
-    profile.exhibitions.join("\n")
-  );
   const [commissionsOpen, setCommissionsOpen] = useState(
     profile.commissionsOpen
   );
@@ -120,9 +128,26 @@ export function StudioDashboard({
       paintingsCount: paintings.filter((p) => isPaintingArtwork(p)).length,
       drawingsCount: paintings.filter((p) => isDrawingArtwork(p)).length,
       photographyCount: paintings.filter((p) => isPhotographyArtwork(p)).length,
+      privateCount: paintings.filter((p) => !p.published).length,
       feedbacksCount: inquiries.length,
     };
   }, [paintings, inquiries.length, newVisitors7d]);
+
+  const visibleArtworks = useMemo(() => {
+    if (activeTab === "paintings") {
+      return paintings.filter((p) => isPaintingArtwork(p));
+    }
+    if (activeTab === "drawings") {
+      return paintings.filter((p) => isDrawingArtwork(p));
+    }
+    if (activeTab === "photography") {
+      return paintings.filter((p) => isPhotographyArtwork(p));
+    }
+    if (activeTab === "private") {
+      return paintings.filter((p) => !p.published);
+    }
+    return paintings;
+  }, [paintings, activeTab]);
 
   function notify(message: string) {
     setToast(message);
@@ -243,10 +268,7 @@ export function StudioDashboard({
           location,
           statement,
           biography,
-          exhibitions: exhibitionsText
-            .split("\n")
-            .map((line) => line.trim())
-            .filter(Boolean),
+          exhibitions: profile.exhibitions,
           commissionsOpen,
           contactEmail,
           instagramHandle,
@@ -395,7 +417,15 @@ export function StudioDashboard({
           <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-muted">
             Admin Overview
           </h2>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
+            <AdminStatsCard
+              label="Total Visitors"
+              value={totalVisitors}
+              icon={<Users className="h-5 w-5" />}
+              accentClass="text-teal-600"
+              glowClass="bg-teal-500"
+              hoverBorderClass="hover:border-teal-400"
+            />
             <AdminStatsCard
               label="New Visitors (7D)"
               value={stats.newVisitors7d}
@@ -448,13 +478,54 @@ export function StudioDashboard({
         <div className="flex flex-wrap gap-2 border-b border-border pb-3">
           <button
             type="button"
+            onClick={() => setActiveTab("all")}
+            className={`rounded-full px-5 py-2 text-xs font-medium uppercase tracking-[0.14em] transition-colors ${activeTab === "all"
+              ? "bg-foreground text-background"
+              : "text-muted hover:text-foreground"
+              }`}
+          >
+            All Works ({paintings.length})
+          </button>
+          <button
+            type="button"
             onClick={() => setActiveTab("paintings")}
             className={`rounded-full px-5 py-2 text-xs font-medium uppercase tracking-[0.14em] transition-colors ${activeTab === "paintings"
               ? "bg-foreground text-background"
               : "text-muted hover:text-foreground"
               }`}
           >
-            Paintings ({paintings.length})
+            Paintings ({stats.paintingsCount})
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("drawings")}
+            className={`rounded-full px-5 py-2 text-xs font-medium uppercase tracking-[0.14em] transition-colors ${activeTab === "drawings"
+              ? "bg-foreground text-background"
+              : "text-muted hover:text-foreground"
+              }`}
+          >
+            Drawings ({stats.drawingsCount})
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("photography")}
+            className={`rounded-full px-5 py-2 text-xs font-medium uppercase tracking-[0.14em] transition-colors ${activeTab === "photography"
+              ? "bg-foreground text-background"
+              : "text-muted hover:text-foreground"
+              }`}
+          >
+            Photography ({stats.photographyCount})
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("private")}
+            className={`inline-flex items-center gap-1.5 rounded-full px-5 py-2 text-xs font-medium uppercase tracking-[0.14em] transition-colors ${activeTab === "private"
+              ? "bg-foreground text-background"
+              : "text-muted hover:text-foreground"
+              }`}
+          >
+            <Lock className="h-3.5 w-3.5" />
+            Private ({stats.privateCount})
           </button>
           <button
             type="button"
@@ -479,8 +550,12 @@ export function StudioDashboard({
           </button>
         </div>
 
-        {/* Paintings Tab */}
-        {activeTab === "paintings" && (
+        {/* Artworks Tab (All Works / Paintings / Drawings / Photography / Private) */}
+        {(activeTab === "paintings" ||
+          activeTab === "drawings" ||
+          activeTab === "photography" ||
+          activeTab === "private" ||
+          activeTab === "all") && (
           <section className="space-y-4">
             {usingSampleData && (
               <div className="rounded-2xl border border-amber-200 bg-amber-50/70 px-5 py-3 text-xs text-amber-950">
@@ -492,8 +567,15 @@ export function StudioDashboard({
               </div>
             )}
 
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {paintings.map((painting) => {
+            {visibleArtworks.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-border bg-surface/40 p-12 text-center">
+                <p className="font-serif text-2xl text-foreground">
+                  No {activeTab === "all" ? "artworks" : activeTab} yet
+                </p>
+              </div>
+            ) : (
+              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                {visibleArtworks.map((painting) => {
                 const isBusy = busyId === painting.id;
                 const avail = AVAILABILITY_META[painting.availability];
                 return (
@@ -517,7 +599,7 @@ export function StudioDashboard({
                         )}
                         {!painting.published && (
                           <span className="rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.14em] text-amber-900">
-                            Draft
+                            Private &middot; Admin Only
                           </span>
                         )}
                       </div>
@@ -537,7 +619,9 @@ export function StudioDashboard({
                           {painting.series} &middot; {painting.medium}
                         </p>
                         <p className="mt-1 text-xs text-muted">
-                          {formatDimensions(painting.dimensions)} &middot;{" "}
+                          {!isPhotographyArtwork(painting) && (
+                            <>{formatDimensions(painting.dimensions)} &middot; </>
+                          )}
                           {formatPrice(painting.price, painting.currency)}
                         </p>
                       </div>
@@ -599,8 +683,8 @@ export function StudioDashboard({
                               }
                               title={
                                 painting.published
-                                  ? "Published (click to hide)"
-                                  : "Draft (click to publish)"
+                                  ? "Visible to public (click to move to Private)"
+                                  : "Private admin-only (click to publish)"
                               }
                               className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border text-muted transition-colors hover:text-foreground"
                             >
@@ -610,6 +694,15 @@ export function StudioDashboard({
                                 <EyeOff className="h-3.5 w-3.5" />
                               )}
                             </button>
+                            <a
+                              href={`/api/paintings/${encodeURIComponent(painting.id)}/download`}
+                              download
+                              title="Download full-resolution original"
+                              aria-label={`Download full-resolution original for ${painting.title}`}
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border text-muted transition-colors hover:border-foreground hover:text-foreground"
+                            >
+                              <Download className="h-3.5 w-3.5" />
+                            </a>
                           </div>
 
                           <div className="flex items-center gap-2">
@@ -646,7 +739,8 @@ export function StudioDashboard({
                   </div>
                 );
               })}
-            </div>
+              </div>
+            )}
           </section>
         )}
 
@@ -810,18 +904,6 @@ export function StudioDashboard({
                   rows={4}
                   value={biography}
                   onChange={(e) => setBiography(e.target.value)}
-                  className="w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm outline-none focus:border-accent"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.14em] text-muted">
-                  Selected Exhibitions (one per line)
-                </label>
-                <textarea
-                  rows={4}
-                  value={exhibitionsText}
-                  onChange={(e) => setExhibitionsText(e.target.value)}
                   className="w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm outline-none focus:border-accent"
                 />
               </div>

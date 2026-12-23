@@ -1,3 +1,4 @@
+import { unstable_cache } from "next/cache";
 import { isMongoConfigured } from "./env";
 import { getDatabase } from "./mongodb";
 import { DEFAULT_ARTIST_PROFILE } from "./sample-data";
@@ -19,11 +20,7 @@ interface ProfileDoc {
 
 const PROFILE_DOC_ID = "artist-profile";
 
-export async function getArtistProfile(): Promise<ArtistProfile> {
-  if (!isMongoConfigured()) {
-    return DEFAULT_ARTIST_PROFILE;
-  }
-
+async function fetchArtistProfileFromDb(): Promise<ArtistProfile> {
   try {
     const db = await getDatabase();
     const doc = await db
@@ -56,6 +53,20 @@ export async function getArtistProfile(): Promise<ArtistProfile> {
     console.error("Failed to read artist profile from MongoDB:", err);
     return DEFAULT_ARTIST_PROFILE;
   }
+}
+
+const getCachedArtistProfile = unstable_cache(
+  fetchArtistProfileFromDb,
+  ["artist-profile"],
+  { tags: ["profile"], revalidate: 300 }
+);
+
+export async function getArtistProfile(): Promise<ArtistProfile> {
+  if (!isMongoConfigured()) {
+    return DEFAULT_ARTIST_PROFILE;
+  }
+
+  return getCachedArtistProfile();
 }
 
 export async function saveArtistProfile(

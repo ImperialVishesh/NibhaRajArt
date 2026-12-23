@@ -120,7 +120,7 @@ export async function GET(
       "Content-Disposition": "inline",
       "X-Content-Type-Options": "nosniff",
       "Cross-Origin-Resource-Policy": "same-origin",
-      "Cache-Control": "private, no-cache, must-revalidate",
+      "Cache-Control": "private, max-age=604800, immutable",
     },
   });
 }

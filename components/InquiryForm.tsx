@@ -20,9 +20,9 @@ export function InquiryForm({
   const [email, setEmail] = useState("");
   const [subject, setSubject] = useState(
     defaultSubject ??
-      (paintingTitle
-        ? `Acquisition Inquiry: ${paintingTitle}`
-        : "Commission or Portfolio Inquiry")
+    (paintingTitle
+      ? `Acquisition Inquiry: ${paintingTitle}`
+      : "Commission or Portfolio Inquiry")
   );
   const [message, setMessage] = useState(
     paintingTitle
@@ -108,7 +108,7 @@ export function InquiryForm({
             required
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Aarav Mehta"
+            placeholder="Full name"
             className="w-full rounded-xl border border-border bg-surface-elevated px-4 py-2.5 text-sm text-foreground outline-none transition-colors focus:border-accent"
           />
         </div>
