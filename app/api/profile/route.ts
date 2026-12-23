@@ -1,4 +1,4 @@
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { getStudioAuth } from "@/lib/auth";
 import { isMongoConfigured } from "@/lib/env";
@@ -47,6 +47,7 @@ export async function PUT(request: Request) {
       instagramHandle: body.instagramHandle || "",
     });
 
+    revalidateTag("profile", "max");
     revalidatePath("/");
     revalidatePath("/about");
     revalidatePath("/inquire");
