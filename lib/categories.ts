@@ -44,3 +44,11 @@ export function getArtworkCategory(artwork: ArtworkCategoryFields): ArtworkCateg
   if (isPaintingArtwork(artwork)) return "Paintings";
   return "Other";
 }
+
+export function getArtworkHref(
+  artwork: ArtworkCategoryFields & { slug: string }
+): string {
+  return isPhotographyArtwork(artwork)
+    ? `/photographs/${artwork.slug}`
+    : `/paintings/${artwork.slug}`;
+}
