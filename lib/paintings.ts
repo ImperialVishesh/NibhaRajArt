@@ -1,5 +1,6 @@
 import { del } from "@vercel/blob";
 import { ObjectId, type Document, type WithId } from "mongodb";
+import { unstable_cache } from "next/cache";
 import { isBlobConfigured, isMongoConfigured } from "./env";
 import { getDatabase } from "./mongodb";
 import { SAMPLE_PAINTINGS } from "./sample-data";
@@ -149,6 +150,23 @@ export function protectPublicPainting(painting: Painting): Painting {
   };
 }
 
+async function fetchPublicPaintingsFromDb(): Promise<Painting[]> {
+  const db = await getDatabase();
+  const docs = await db
+    .collection<PaintingDoc>("paintings")
+    .find({ published: true })
+    .sort({ featured: -1, sortOrder: 1, createdAt: -1 })
+    .toArray();
+
+  return docs.map(serializePainting).map(protectPublicPainting);
+}
+
+const getCachedPublicPaintings = unstable_cache(
+  fetchPublicPaintingsFromDb,
+  ["public-paintings"],
+  { tags: ["paintings"], revalidate: 300 }
+);
+
 export async function listPaintings(options?: {
   includeUnpublished?: boolean;
 }): Promise<PaintingsResult> {
@@ -163,19 +181,38 @@ export async function listPaintings(options?: {
   }
 
   try {
+    if (!options?.includeUnpublished) {
+      const paintings = await getCachedPublicPaintings();
+      const db = await getDatabase();
+      const likeDocs = await db
+        .collection<{ _id: ObjectId; likes?: number }>("paintings")
+        .find({ published: true }, { projection: { likes: 1 } })
+        .toArray();
+      const likesMap = new Map<string, number>();
+      for (const doc of likeDocs) {
+        likesMap.set(
+          doc._id.toHexString(),
+          typeof doc.likes === "number" && doc.likes > 0 ? doc.likes : 0
+        );
+      }
+      return {
+        paintings: paintings.map((p) => ({
+          ...p,
+          likes: likesMap.get(p.id) ?? p.likes ?? 0,
+        })),
+        usingSampleData: false,
+      };
+    }
+
     const db = await getDatabase();
-    const filter = options?.includeUnpublished ? {} : { published: true };
     const docs = await db
       .collection<PaintingDoc>("paintings")
-      .find(filter)
+      .find({})
       .sort({ featured: -1, sortOrder: 1, createdAt: -1 })
       .toArray();
 
-    const serialized = docs.map(serializePainting);
     return {
-      paintings: options?.includeUnpublished
-        ? serialized
-        : serialized.map(protectPublicPainting),
+      paintings: docs.map(serializePainting),
       usingSampleData: false,
     };
   } catch (err) {

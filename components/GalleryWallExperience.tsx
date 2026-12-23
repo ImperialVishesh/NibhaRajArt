@@ -10,6 +10,7 @@ import {
   useState,
 } from "react";
 import { ArrowDown, ChevronLeft, ChevronRight, ZoomIn } from "lucide-react";
+import { getArtworkHref, isPhotographyArtwork } from "@/lib/categories";
 import {
   AVAILABILITY_META,
   formatDimensions,
@@ -17,10 +18,14 @@ import {
 } from "@/lib/format";
 import type { ArtistProfile, Painting } from "@/lib/types";
 import { DividedPaintingDetails } from "./DividedPaintingDetails";
+import { PhotographDetails } from "./PhotographDetails";
 
 interface GalleryWallExperienceProps {
   paintings: Painting[];
   profile: ArtistProfile;
+  likedIds?: Set<string>;
+  likesById?: Record<string, number>;
+  onLikeChange?: (paintingId: string, liked: boolean, likes: number) => void;
   onExploreGrid?: () => void;
 }
 
@@ -123,6 +128,9 @@ function OverheadTubeLight({
 export function GalleryWallExperience({
   paintings,
   profile,
+  likedIds,
+  likesById,
+  onLikeChange,
   onExploreGrid,
 }: GalleryWallExperienceProps) {
   const initialIndex = Math.max(
@@ -672,31 +680,55 @@ export function GalleryWallExperience({
                 {formatPrice(zoomedPainting.price, zoomedPainting.currency)}
               </p>
               <p className="text-[11px] uppercase tracking-[0.2em] text-white/80">
-                {formatDimensions(zoomedPainting.dimensions)} &middot;{" "}
+                {!isPhotographyArtwork(zoomedPainting) && (
+                  <>{formatDimensions(zoomedPainting.dimensions)} &middot; </>
+                )}
                 {zoomedPainting.medium}
               </p>
               <span className="mt-3 inline-flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.22em] text-white/75">
-                Scroll to inspect divided detail pieces
+                {isPhotographyArtwork(zoomedPainting)
+                  ? "Scroll to view photograph details"
+                  : "Scroll to inspect divided detail pieces"}
                 <ArrowDown className="h-3 w-3 animate-bounce" />
               </span>
             </div>
           </div>
 
-          {/* Stage 2: Divided Multi-Piece Editorial Breakdown */}
+          {/* Stage 2: Divided Multi-Piece Editorial Breakdown (Paintings/Drawings) or Clean Editorial (Photography) */}
           <div
             className={`transition-opacity duration-500 ${
               isZoomContentVisible ? "opacity-100 delay-300" : "opacity-0"
             }`}
           >
-            <DividedPaintingDetails
-              painting={zoomedPainting}
-              artistName={profile.artistName}
-              showActions
-            />
+            {isPhotographyArtwork(zoomedPainting) ? (
+              <PhotographDetails
+                painting={zoomedPainting}
+                artistName={profile.artistName}
+                liked={likedIds?.has(zoomedPainting.id)}
+                likes={likesById?.[zoomedPainting.id] ?? zoomedPainting.likes ?? 0}
+                onLikeChange={onLikeChange}
+                showActions
+              />
+            ) : (
+              <DividedPaintingDetails
+                painting={zoomedPainting}
+                artistName={profile.artistName}
+                liked={likedIds?.has(zoomedPainting.id)}
+                likes={likesById?.[zoomedPainting.id] ?? zoomedPainting.likes ?? 0}
+                onLikeChange={onLikeChange}
+                showActions
+              />
+            )}
 
-            <div className="border-t border-border bg-[#F5F2ED] px-6 py-8 text-center">
+            <div
+              className={`border-t border-border px-6 py-8 text-center ${
+                isPhotographyArtwork(zoomedPainting)
+                  ? "bg-[#FAF8F5]"
+                  : "bg-[#F5F2ED]"
+              }`}
+            >
               <Link
-                href={`/paintings/${zoomedPainting.slug}`}
+                href={getArtworkHref(zoomedPainting)}
                 onClick={() => {
                   clearScheduled();
                   setZoomedPainting(null);
@@ -704,7 +736,9 @@ export function GalleryWallExperience({
                 }}
                 className="text-xs font-medium uppercase tracking-[0.2em] text-muted underline underline-offset-4 hover:text-foreground"
               >
-                Continue to Full Provenance &amp; Inquiry Form &rarr;
+                {isPhotographyArtwork(zoomedPainting)
+                  ? "Continue to Photograph Page & Inquiry →"
+                  : "Continue to Full Provenance & Inquiry Form →"}
               </Link>
             </div>
           </div>

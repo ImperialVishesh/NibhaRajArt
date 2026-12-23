@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { revalidateTag } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 import { togglePaintingLike } from "@/lib/likes";
 
@@ -28,6 +29,8 @@ export async function POST(
       { status: 404 }
     );
   }
+
+  revalidateTag("paintings", "max");
 
   const response = NextResponse.json(result);
 

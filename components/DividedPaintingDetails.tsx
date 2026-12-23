@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowRight, MessageSquare } from "lucide-react";
+import { isPhotographyArtwork } from "@/lib/categories";
 import {
   AVAILABILITY_META,
   formatDimensions,
@@ -17,6 +18,9 @@ interface DividedPaintingDetailsProps {
   artistName?: string;
   showActions?: boolean;
   initialLiked?: boolean;
+  liked?: boolean;
+  likes?: number;
+  onLikeChange?: (paintingId: string, liked: boolean, likes: number) => void;
   onInquireClick?: () => void;
 }
 
@@ -67,8 +71,12 @@ export function DividedPaintingDetails({
   artistName = "Nibha Raj",
   showActions = true,
   initialLiked = false,
+  liked,
+  likes,
+  onLikeChange,
   onInquireClick,
 }: DividedPaintingDetailsProps) {
+  const isPhoto = isPhotographyArtwork(painting);
   const availability = AVAILABILITY_META[painting.availability];
   const initialWatermark = (artistName.trim()[0] || "N").toUpperCase();
   const lastTrackedIdRef = useRef<string | null>(null);
@@ -142,7 +150,9 @@ export function DividedPaintingDetails({
                 />
               </div>
               <p className="mt-2.5 text-[10px] font-medium uppercase tracking-[0.2em] text-muted">
-                Detail Study I &middot; Surface &amp; Line
+                {isPhoto
+                  ? "Detail Study I · Light & Grain"
+                  : "Detail Study I · Surface & Line"}
               </p>
             </RevealBlock>
 
@@ -152,8 +162,12 @@ export function DividedPaintingDetails({
               </p>
               <p className="text-sm leading-relaxed text-foreground/90">
                 {painting.medium}.
-                <br />
-                {formatDimensions(painting.dimensions)}.
+                {!isPhoto && (
+                  <>
+                    <br />
+                    {formatDimensions(painting.dimensions)}.
+                  </>
+                )}
               </p>
               <div className="flex flex-wrap items-center gap-2.5 pt-1 text-xs">
                 <span
@@ -173,6 +187,9 @@ export function DividedPaintingDetails({
                   paintingId={painting.id}
                   initialLiked={initialLiked}
                   initialLikes={painting.likes ?? 0}
+                  liked={liked}
+                  likes={likes}
+                  onChange={onLikeChange}
                   size="sm"
                 />
               </div>
@@ -192,7 +209,9 @@ export function DividedPaintingDetails({
             />
           </div>
           <p className="mt-2 text-right text-[10px] font-medium uppercase tracking-[0.2em] text-muted">
-            Detail Study II &middot; Brushwork Fragment
+            {isPhoto
+              ? "Detail Study II · Frame & Texture"
+              : "Detail Study II · Brushwork Fragment"}
           </p>
         </RevealBlock>
 
@@ -204,9 +223,9 @@ export function DividedPaintingDetails({
                 Curatorial Note
               </p>
               <p className="max-w-xs text-xs leading-relaxed text-muted">
-                Signed original by {artistName}. Each detail panel above
-                isolates a section of the full canvas to reveal pigment layering
-                and surface rhythm.
+                {isPhoto
+                  ? `Original photograph by ${artistName}. Each detail panel above isolates a section of the frame to reveal light, tone, and composition.`
+                  : `Signed original by ${artistName}. Each detail panel above isolates a section of the full canvas to reveal pigment layering and surface rhythm.`}
               </p>
             </div>
 
