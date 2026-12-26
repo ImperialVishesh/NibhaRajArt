@@ -5,8 +5,9 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ShieldCheck } from "lucide-react";
 import { BackToGalleryButton } from "@/components/BackToGalleryButton";
-import { DividedPaintingDetails } from "@/components/DividedPaintingDetails";
 import { InquiryForm } from "@/components/InquiryForm";
+import { LiquidHeartButton } from "@/components/LiquidHeartButton";
+import { PhotographViewTracker } from "@/components/PhotographViewTracker";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import {
@@ -136,8 +137,11 @@ export default async function PaintingDetailPage({
     <div className="flex min-h-screen flex-col">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
+        }}
       />
+      <PhotographViewTracker painting={painting} />
       <SiteHeader artistName={profile.artistName} />
       <main className="mx-auto w-full max-w-7xl flex-1 px-6 pb-24 pt-10 lg:px-10">
         <BackToGalleryButton />
@@ -187,6 +191,12 @@ export default async function PaintingDetailPage({
                     ? "Private Collection"
                     : formatPrice(painting.price, painting.currency)}
                 </span>
+                <LiquidHeartButton
+                  paintingId={painting.id}
+                  initialLiked={initialLiked}
+                  initialLikes={painting.likes ?? 0}
+                  size="sm"
+                />
               </div>
             </div>
 
@@ -281,16 +291,6 @@ export default async function PaintingDetailPage({
               />
             </div>
           </div>
-        </div>
-
-        {/* Divided Multi-Piece Detail Studies */}
-        <div className="mt-20 overflow-hidden rounded-3xl border border-border shadow-xs">
-          <DividedPaintingDetails
-            painting={painting}
-            artistName={profile.artistName}
-            showActions={false}
-            initialLiked={initialLiked}
-          />
         </div>
 
         {/* Related works */}
