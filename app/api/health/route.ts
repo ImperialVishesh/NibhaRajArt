@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
+import { getStudioAuth } from "@/lib/auth";
 import { getBackendStatus, isMongoConfigured } from "@/lib/env";
 import { getDatabase } from "@/lib/mongodb";
 
 export async function GET() {
-  const status = getBackendStatus();
   let mongoReachable = false;
 
   if (isMongoConfigured()) {
@@ -16,8 +16,16 @@ export async function GET() {
     }
   }
 
+  const auth = await getStudioAuth();
+  if (!auth.authorized) {
+    return NextResponse.json({
+      ok: mongoReachable,
+      mongoReachable,
+    });
+  }
+
   return NextResponse.json({
-    ...status,
+    ...getBackendStatus(),
     mongoReachable,
   });
 }
