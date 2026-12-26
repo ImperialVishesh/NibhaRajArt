@@ -94,3 +94,14 @@ export async function updateInquiryStatus(
 
   return updated ? serializeInquiry(updated) : null;
 }
+
+export async function deleteInquiry(id: string): Promise<boolean> {
+  if (!ObjectId.isValid(id)) return false;
+
+  const db = await getDatabase();
+  const result = await db
+    .collection<InquiryDoc>("inquiries")
+    .deleteOne({ _id: new ObjectId(id) });
+
+  return result.deletedCount === 1;
+}
