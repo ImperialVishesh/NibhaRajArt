@@ -132,7 +132,9 @@ export default async function PhotographDetailPage({
     <div className="flex min-h-screen flex-col">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
+        }}
       />
       <PhotographViewTracker painting={painting} />
       <SiteHeader artistName={profile.artistName} activeSection="photography" />

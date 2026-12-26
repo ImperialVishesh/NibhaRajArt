@@ -71,22 +71,40 @@ export async function POST(request: Request) {
         ? body.availability
         : "available";
 
+    const parsedPrice =
+      body.price !== null &&
+      body.price !== undefined &&
+      String(body.price).trim() !== ""
+        ? Number(body.price)
+        : null;
+
+    if (parsedPrice !== null && (Number.isNaN(parsedPrice) || parsedPrice < 0)) {
+      return NextResponse.json(
+        { error: "Price must be a non-negative number." },
+        { status: 400 }
+      );
+    }
+
+    const width = Number(body.dimensions?.width ?? 24);
+    const height = Number(body.dimensions?.height ?? 30);
+    if (!Number.isFinite(width) || width <= 0 || !Number.isFinite(height) || height <= 0) {
+      return NextResponse.json(
+        { error: "Dimensions must be positive numbers." },
+        { status: 400 }
+      );
+    }
+
     const painting = await createPainting({
       title: body.title,
       year: Number(body.year) || new Date().getFullYear(),
       medium: body.medium,
       series: body.series || "Standalone",
       dimensions: {
-        width: Number(body.dimensions?.width) || 24,
-        height: Number(body.dimensions?.height) || 30,
+        width,
+        height,
         unit: body.dimensions?.unit === "cm" ? "cm" : "in",
       },
-      price:
-        body.price !== null &&
-        body.price !== undefined &&
-        String(body.price).trim() !== ""
-          ? Number(body.price)
-          : null,
+      price: parsedPrice,
       currency: body.currency || "USD",
       availability,
       description: body.description || "",
