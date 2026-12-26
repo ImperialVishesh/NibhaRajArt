@@ -3,6 +3,7 @@ import { getStudioAuth } from "@/lib/auth";
 import { isMongoConfigured } from "@/lib/env";
 import {
   createInquiry,
+  deleteInquiry,
   listInquiries,
   updateInquiryStatus,
 } from "@/lib/inquiries";
@@ -110,7 +111,11 @@ export async function PATCH(request: Request) {
       status?: InquiryStatus;
     };
 
-    if (!body.id || !body.status || !VALID_STATUSES.has(body.status)) {
+    if (
+      typeof body.id !== "string" ||
+      typeof body.status !== "string" ||
+      !VALID_STATUSES.has(body.status)
+    ) {
       return NextResponse.json(
         { error: "Valid inquiry id and status are required." },
         { status: 400 }
@@ -130,6 +135,46 @@ export async function PATCH(request: Request) {
     console.error("PATCH /api/inquiries failed:", err);
     return NextResponse.json(
       { error: "Failed to update inquiry." },
+      { status: 500 }
+    );
+  }
+}
+
+export async function DELETE(request: Request) {
+  const auth = await getStudioAuth();
+  if (!auth.authorized) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  if (!isMongoConfigured()) {
+    return NextResponse.json(
+      { error: "MongoDB is not configured." },
+      { status: 503 }
+    );
+  }
+
+  try {
+    const body = (await request.json()) as { id?: unknown };
+    if (typeof body.id !== "string" || !body.id.trim()) {
+      return NextResponse.json(
+        { error: "Valid inquiry id is required." },
+        { status: 400 }
+      );
+    }
+
+    const deleted = await deleteInquiry(body.id);
+    if (!deleted) {
+      return NextResponse.json(
+        { error: "Feedback not found." },
+        { status: 404 }
+      );
+    }
+
+    return NextResponse.json({ deleted: true });
+  } catch (err) {
+    console.error("DELETE /api/inquiries failed:", err);
+    return NextResponse.json(
+      { error: "Failed to delete feedback." },
       { status: 500 }
     );
   }

@@ -255,6 +255,31 @@ export function StudioDashboard({
     }
   }
 
+  async function handleDeleteInquiry(id: string) {
+    if (!window.confirm("Delete this feedback permanently from MongoDB?")) {
+      return;
+    }
+
+    setBusyId(id);
+    try {
+      const response = await fetch("/api/inquiries", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
+      });
+      const data = (await response.json()) as { error?: string };
+      if (!response.ok) {
+        throw new Error(data.error || "Failed to delete feedback.");
+      }
+      setInquiries((prev) => prev.filter((item) => item.id !== id));
+      notify("Feedback deleted.");
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "Delete failed.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   async function handleSaveProfile(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setSavingProfile(true);
@@ -825,6 +850,16 @@ export function StudioDashboard({
                       >
                         Reply
                       </a>
+                      <button
+                        type="button"
+                        disabled={busyId === inq.id}
+                        onClick={() => void handleDeleteInquiry(inq.id)}
+                        title="Delete feedback"
+                        aria-label={`Delete feedback from ${inq.name}`}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-red-200 text-red-700 transition-colors hover:bg-red-50 disabled:opacity-50"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
                     </div>
                   </div>
                 ))}

@@ -136,13 +136,46 @@ picture {
   animation: liquidWave 3.2s linear infinite reverse;
 }
 
+@keyframes skeletonShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    #ebe5dc 0%,
+    #f6f2eb 45%,
+    #ebe5dc 90%
+  );
+  background-size: 200% 100%;
+  animation: skeletonShimmer 1.6s ease-in-out infinite;
+}
+
+.skeleton-shimmer-dark {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.08) 0%,
+    rgba(255, 255, 255, 0.18) 45%,
+    rgba(255, 255, 255, 0.08) 90%
+  );
+  background-size: 200% 100%;
+  animation: skeletonShimmer 1.6s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-gallery-zoom,
   .animate-title-reveal,
   .animate-piece-reveal,
   .animate-tube-ignite,
   .animate-liquid-wave,
-  .animate-liquid-wave-slow {
+  .animate-liquid-wave-slow,
+  .skeleton-shimmer,
+  .skeleton-shimmer-dark {
     animation: none !important;
   }
 }

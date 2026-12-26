@@ -107,11 +107,16 @@ export function GalleryShowcase({
       }
     };
 
-    void syncLikes();
-    window.addEventListener("pageshow", syncLikes);
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        void syncLikes();
+      }
+    };
+
+    window.addEventListener("pageshow", onPageShow);
     return () => {
       active = false;
-      window.removeEventListener("pageshow", syncLikes);
+      window.removeEventListener("pageshow", onPageShow);
     };
   }, []);
 
@@ -382,10 +387,21 @@ function GalleryCatalogueSection({
       initialFilters?.featuredOnly ||
       initialFilters?.q
     );
-    if (!hasFilterParam) return;
-    document
-      .getElementById("catalogue")
-      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+
+    if (hasFilterParam) {
+      document
+        .getElementById("catalogue")
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+
+    if (window.location.hash) return;
+    const navEntry = performance.getEntriesByType("navigation")[0] as
+      | PerformanceNavigationTiming
+      | undefined;
+    if (navEntry?.type === "reload" || navEntry?.type === "navigate") {
+      window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+    }
   }, [initialFilters]);
 
   useEffect(() => {

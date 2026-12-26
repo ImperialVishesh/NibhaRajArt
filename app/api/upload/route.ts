@@ -1,8 +1,11 @@
 import { del, put } from "@vercel/blob";
 import { NextResponse } from "next/server";
+import sharp from "sharp";
 import { getStudioAuth } from "@/lib/auth";
 import { isBlobConfigured } from "@/lib/env";
 import { isVercelBlobUrl, slugifyTitle } from "@/lib/paintings";
+
+export const runtime = "nodejs";
 
 const ALLOWED_MIME_TYPES = new Set([
   "image/jpeg",
@@ -10,6 +13,15 @@ const ALLOWED_MIME_TYPES = new Set([
   "image/webp",
   "image/avif",
 ]);
+
+const ALLOWED_EXTENSIONS = new Set(["jpg", "jpeg", "png", "webp", "avif"]);
+
+const FORMAT_META: Record<string, { ext: string; mime: string }> = {
+  jpeg: { ext: "jpg", mime: "image/jpeg" },
+  png: { ext: "png", mime: "image/png" },
+  webp: { ext: "webp", mime: "image/webp" },
+  avif: { ext: "avif", mime: "image/avif" },
+};
 
 const MAX_FILE_SIZE_BYTES = 25 * 1024 * 1024; // 25 MB
 
@@ -53,21 +65,55 @@ export async function POST(request: Request) {
       );
     }
 
-    if (file.size > MAX_FILE_SIZE_BYTES) {
+    if (file.size <= 0 || file.size > MAX_FILE_SIZE_BYTES) {
       return NextResponse.json(
-        { error: "Image exceeds the 25 MB upload limit." },
+        { error: "Image must be between 1 byte and 25 MB." },
         { status: 400 }
       );
     }
 
-    const extension = file.name.split(".").pop()?.toLowerCase() || "jpg";
-    const baseName = slugifyTitle(file.name.replace(/\.[^/.]+$/, ""));
-    const pathname = `paintings/${Date.now()}-${baseName}.${extension}`;
+    const rawExtension = file.name.split(".").pop()?.toLowerCase() || "";
+    if (!ALLOWED_EXTENSIONS.has(rawExtension)) {
+      return NextResponse.json(
+        {
+          error:
+            "Invalid file extension. Allowed: .jpg, .jpeg, .png, .webp, .avif.",
+        },
+        { status: 400 }
+      );
+    }
 
-    const blob = await put(pathname, file, {
+    // Verify actual image magic bytes/structure via sharp
+    const buffer = Buffer.from(await file.arrayBuffer());
+    let detectedFormat: string | undefined;
+    try {
+      const meta = await sharp(buffer).metadata();
+      detectedFormat = meta.format;
+    } catch {
+      return NextResponse.json(
+        { error: "Uploaded file is not a valid image." },
+        { status: 400 }
+      );
+    }
+
+    const verified = detectedFormat ? FORMAT_META[detectedFormat] : undefined;
+    if (!verified) {
+      return NextResponse.json(
+        {
+          error:
+            "Unsupported image contents. Allowed formats: JPEG, PNG, WebP, AVIF.",
+        },
+        { status: 400 }
+      );
+    }
+
+    const baseName = slugifyTitle(file.name.replace(/\.[^/.]+$/, ""));
+    const pathname = `paintings/${Date.now()}-${baseName}.${verified.ext}`;
+
+    const blob = await put(pathname, buffer, {
       access: "public",
       addRandomSuffix: true,
-      contentType: file.type,
+      contentType: verified.mime,
       multipart: true,
     });
 
@@ -99,8 +145,8 @@ export async function DELETE(request: Request) {
   }
 
   try {
-    const body = (await request.json()) as { url?: string };
-    if (!body.url || !isVercelBlobUrl(body.url)) {
+    const body = (await request.json()) as { url?: unknown };
+    if (typeof body.url !== "string" || !isVercelBlobUrl(body.url)) {
       return NextResponse.json(
         { error: "Invalid Vercel Blob URL." },
         { status: 400 }

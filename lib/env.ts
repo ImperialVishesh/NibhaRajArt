@@ -63,8 +63,7 @@ export function getAdminEmails(): string[] {
 
 export function isAdminEmail(email?: string | null): boolean {
   const allowlist = getAdminEmails();
-  if (allowlist.length === 0) return true;
-  if (!email) return false;
+  if (allowlist.length === 0 || !email) return false;
   return allowlist.includes(email.toLowerCase());
 }
 
