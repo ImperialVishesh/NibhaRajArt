@@ -167,6 +167,38 @@ const getCachedPublicPaintings = unstable_cache(
   { tags: ["paintings"], revalidate: 300 }
 );
 
+const getCachedPublicImageUrlMap = unstable_cache(
+  async (): Promise<Record<string, string>> => {
+    const db = await getDatabase();
+    const docs = await db
+      .collection<PaintingDoc>("paintings")
+      .find({ published: true }, { projection: { _id: 1, slug: 1, imageUrl: 1 } })
+      .toArray();
+    const map: Record<string, string> = {};
+    for (const doc of docs) {
+      map[doc._id.toHexString()] = doc.imageUrl;
+      if (doc.slug) map[doc.slug] = doc.imageUrl;
+    }
+    return map;
+  },
+  ["public-painting-image-urls"],
+  { tags: ["paintings"], revalidate: 300 }
+);
+
+export async function getCachedPublicImageUrl(
+  slugOrId: string
+): Promise<string | null> {
+  if (!isMongoConfigured()) {
+    const found = SAMPLE_PAINTINGS.find(
+      (p) => (p.slug === slugOrId || p.id === slugOrId) && p.published
+    );
+    return found?.imageUrl ?? null;
+  }
+
+  const map = await getCachedPublicImageUrlMap();
+  return map[slugOrId] ?? null;
+}
+
 export async function listPaintings(options?: {
   includeUnpublished?: boolean;
 }): Promise<PaintingsResult> {

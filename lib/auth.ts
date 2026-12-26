@@ -1,4 +1,5 @@
 import type { User } from "@supabase/supabase-js";
+import { cookies } from "next/headers";
 import { isAdminEmail, isSupabaseConfigured } from "./env";
 import { createSupabaseServerClient } from "./supabase/server";
 
@@ -14,6 +15,18 @@ export async function getStudioAuth(): Promise<StudioAuthResult> {
       user: null,
       authorized: false,
       reason: "unconfigured",
+    };
+  }
+
+  const cookieStore = await cookies();
+  const hasSupabaseSession = cookieStore
+    .getAll()
+    .some((cookie) => cookie.name.startsWith("sb-"));
+  if (!hasSupabaseSession) {
+    return {
+      user: null,
+      authorized: false,
+      reason: "unauthenticated",
     };
   }
 

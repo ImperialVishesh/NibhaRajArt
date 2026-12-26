@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import sharp from "sharp";
-import { getPaintingBySlugOrId, isVercelBlobUrl } from "@/lib/paintings";
+import { getCachedPublicImageUrl, isVercelBlobUrl } from "@/lib/paintings";
 
 export const runtime = "nodejs";
 
@@ -60,27 +60,25 @@ export async function GET(
     return new NextResponse("Invalid artwork id.", { status: 400 });
   }
 
-  const { painting } = await getPaintingBySlugOrId(id, {
-    includeUnpublished: false,
-  });
+  const sourceImageUrl = await getCachedPublicImageUrl(id);
 
-  if (!painting?.imageUrl) {
+  if (!sourceImageUrl) {
     return new NextResponse("Artwork not found.", { status: 404 });
   }
 
   // Fetch original from Vercel Blob (or local public sample path) on the server only
   let sourceBuffer: Buffer;
-  if (painting.imageUrl.startsWith("http")) {
-    if (!isVercelBlobUrl(painting.imageUrl)) {
+  if (sourceImageUrl.startsWith("http")) {
+    if (!isVercelBlobUrl(sourceImageUrl)) {
       return new NextResponse("Unsupported image host.", { status: 403 });
     }
-    const upstream = await fetch(painting.imageUrl, { cache: "force-cache" });
+    const upstream = await fetch(sourceImageUrl, { cache: "force-cache" });
     if (!upstream.ok) {
       return new NextResponse("Unable to load artwork image.", { status: 502 });
     }
     sourceBuffer = Buffer.from(await upstream.arrayBuffer());
   } else {
-    const localUrl = new URL(painting.imageUrl, request.nextUrl.origin);
+    const localUrl = new URL(sourceImageUrl, request.nextUrl.origin);
     const upstream = await fetch(localUrl);
     if (!upstream.ok) {
       return new NextResponse("Unable to load artwork image.", { status: 502 });
@@ -120,7 +118,8 @@ export async function GET(
       "Content-Disposition": "inline",
       "X-Content-Type-Options": "nosniff",
       "Cross-Origin-Resource-Policy": "same-origin",
-      "Cache-Control": "private, max-age=604800, immutable",
+      "Cache-Control":
+        "public, max-age=604800, s-maxage=2592000, stale-while-revalidate=86400",
     },
   });
 }
