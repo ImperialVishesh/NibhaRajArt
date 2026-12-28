@@ -31,6 +31,7 @@ interface PaintingDoc extends Document {
   imageWidth: number;
   imageHeight: number;
   featured: boolean;
+  featuredAt?: Date | null;
   published: boolean;
   sortOrder: number;
   likes?: number;
@@ -155,7 +156,7 @@ async function fetchPublicPaintingsFromDb(): Promise<Painting[]> {
   const docs = await db
     .collection<PaintingDoc>("paintings")
     .find({ published: true })
-    .sort({ featured: -1, sortOrder: 1, createdAt: -1 })
+    .sort({ featured: -1, featuredAt: -1, createdAt: -1 })
     .toArray();
 
   return docs.map(serializePainting).map(protectPublicPainting);
@@ -240,7 +241,7 @@ export async function listPaintings(options?: {
     const docs = await db
       .collection<PaintingDoc>("paintings")
       .find({})
-      .sort({ featured: -1, sortOrder: 1, createdAt: -1 })
+      .sort({ featured: -1, featuredAt: -1, createdAt: -1 })
       .toArray();
 
     return {
@@ -316,6 +317,7 @@ export async function createPainting(input: PaintingInput): Promise<Painting> {
     imageWidth: Number(input.imageWidth) || 1200,
     imageHeight: Number(input.imageHeight) || 1500,
     featured: Boolean(input.featured),
+    featuredAt: input.featured ? now : null,
     published: input.published !== false,
     sortOrder: typeof input.sortOrder === "number" ? input.sortOrder : 0,
     tags: normalizeTags(input.tags),
@@ -390,6 +392,11 @@ export async function updatePainting(
   }
   if (typeof updates.featured === "boolean") {
     nextFields.featured = updates.featured;
+    if (updates.featured && !existing.featured) {
+      nextFields.featuredAt = new Date();
+    } else if (!updates.featured) {
+      nextFields.featuredAt = null;
+    }
   }
   if (typeof updates.published === "boolean") {
     nextFields.published = updates.published;

@@ -11,7 +11,7 @@ async function ensureIndexes(db: Db): Promise<void> {
     db.collection("paintings").createIndex({ slug: 1 }, { unique: true }),
     db
       .collection("paintings")
-      .createIndex({ published: 1, featured: -1, sortOrder: 1, createdAt: -1 }),
+      .createIndex({ published: 1, featured: -1, featuredAt: -1, createdAt: -1 }),
     db.collection("paintings").createIndex({ series: 1 }),
     db.collection("paintings").createIndex({ tags: 1 }),
     db.collection("inquiries").createIndex({ createdAt: -1 }),
