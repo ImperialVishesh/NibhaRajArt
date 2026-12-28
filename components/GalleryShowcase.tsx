@@ -280,7 +280,13 @@ function GalleryCatalogueSection({
   }, [paintings]);
 
   const featuredPainting = useMemo(() => {
-    return paintings.find((p) => p.featured) ?? paintings[0] ?? null;
+    const featured = paintings.find((p) => p.featured);
+    if (featured) return featured;
+    if (paintings.length === 0) return null;
+    return [...paintings].sort(
+      (a, b) =>
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    )[0];
   }, [paintings]);
 
   const filteredPaintings = useMemo(() => {
